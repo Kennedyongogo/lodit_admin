@@ -22,21 +22,8 @@ export const primaryRed = primaryGreen;
 export const fontBody = '"Plus Jakarta Sans", system-ui, sans-serif';
 export const fontDisplay = '"Fraunces", "Georgia", serif';
 
-export const ALL_ROLES = [
-  "admin",
-  "principal",
-  "deputy_principal",
-  "hod",
-  "academic_registrar",
-  "examinations",
-  "library",
-  "lecturer",
-  "secretary",
-  "dean",
-  "finance",
-  "student",
-  "catering",
-];
+/** LODIT backend roles (users.role ENUM). */
+export const ALL_ROLES = ["admin", "customer", "driver"];
 
 import {
   getPortalToken,
@@ -53,35 +40,21 @@ export function getActorFromStorage() {
 /** Roles the signed-in user may assign when creating or editing users. */
 export function assignableRoles(actorRole) {
   if (actorRole === "admin") return [...ALL_ROLES];
-  if (actorRole === "secretary") return ["student"];
   return [];
 }
 
 /**
  * Roles shown on create screens.
- * kind: "admin" → offices and catering; "student" → student only.
+ * kind kept for compatibility; LODIT always uses marketplace roles.
  */
-export function creatableRolesForKind(actorRole, kind = "admin") {
-  const allowed = assignableRoles(actorRole);
-  if (kind === "student") {
-    return allowed.includes("student") ? ["student"] : [];
-  }
-  return allowed.filter((r) => r !== "student");
+export function creatableRolesForKind(actorRole, _kind = "admin") {
+  return assignableRoles(actorRole);
 }
 
 export const ROLE_TABS = [
   { label: "Admin", value: "admin" },
-  { label: "Principal", value: "principal" },
-  { label: "Deputy Principal", value: "deputy_principal" },
-  { label: "HOD", value: "hod" },
-  { label: "Registrar", value: "academic_registrar" },
-  { label: "Exams", value: "examinations" },
-  { label: "Library", value: "library" },
-  { label: "Lecturer", value: "lecturer" },
-  { label: "Secretary", value: "secretary" },
-  { label: "Dean", value: "dean" },
-  { label: "Finance", value: "finance" },
-  { label: "Catering", value: "catering" },
+  { label: "Customer", value: "customer" },
+  { label: "Driver", value: "driver" },
 ];
 
 export function roleTabFor(role) {
@@ -89,13 +62,11 @@ export function roleTabFor(role) {
 }
 
 export function createRoleActionLabel(role) {
-  if (role === "student") return "Create student";
   const tab = roleTabFor(role);
   return tab ? `Create ${tab.label}` : `Create ${formatRole(role)}`;
 }
 
 export function editRoleActionLabel(role) {
-  if (role === "student") return "Edit student";
   const tab = roleTabFor(role);
   return tab ? `Edit ${tab.label}` : `Edit ${formatRole(role)}`;
 }
@@ -122,22 +93,10 @@ export function roleChipColor(role) {
   switch (role) {
     case "admin":
       return { bg: primaryGreen, color: "#fff" };
-    case "lecturer":
-    case "hod":
+    case "customer":
       return { bg: navy, color: "#fff" };
-    case "principal":
-    case "deputy_principal":
-    case "academic_registrar":
-    case "examinations":
-    case "secretary":
-    case "dean":
-    case "library":
-    case "finance":
-      return { bg: primaryDark, color: "#fff" };
-    case "student":
+    case "driver":
       return { bg: accentGold, color: navy };
-    case "catering":
-      return { bg: "#0f766e", color: "#fff" };
     default:
       return { bg: primaryLight, color: primaryDark };
   }
@@ -211,12 +170,33 @@ export const ghostBtnSx = {
   "&:hover": { bgcolor: warmCream, color: textPrimary },
 };
 
-export const pageShellSx = {
-  minHeight: "100%",
+const pageShellBase = {
+  flex: 1,
+  minHeight: 0,
+  minWidth: 0,
+  width: "100%",
+  maxWidth: "100%",
+  alignSelf: "stretch",
+  display: "flex",
+  flexDirection: "column",
   background: `linear-gradient(180deg, var(--kd-page-a) 0%, var(--kd-page-b) 48%, rgba(27,94,168,0.04) 100%)`,
-  mx: { xs: -1.5, sm: -2, md: -3 },
-  mt: { xs: -1, sm: -1.5 },
+  mx: 0,
   px: { xs: 1.5, sm: 2, md: 3 },
-  py: { xs: 2, sm: 3 },
+  pt: { xs: 0.5, sm: 0.75 },
+  pb: { xs: 1.5, sm: 2 },
   boxSizing: "border-box",
+};
+
+/** Scrollable shell (create / forms). */
+export const pageShellSx = {
+  ...pageShellBase,
+  overflowX: "hidden",
+  overflowY: "auto",
+};
+
+/** Fixed viewport shell for the users list. */
+export const usersListShellSx = {
+  ...pageShellBase,
+  overflowX: "hidden",
+  overflowY: "hidden",
 };

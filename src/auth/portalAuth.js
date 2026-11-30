@@ -7,20 +7,8 @@
 const PORTAL_ROLE_KEY = "kendu_portal_role";
 const LEGACY_KEYS = ["token", "user", "userRole"];
 
-const PORTAL_ROLES = new Set([
-  "admin",
-  "principal",
-  "deputy_principal",
-  "hod",
-  "academic_registrar",
-  "examinations",
-  "library",
-  "lecturer",
-  "secretary",
-  "dean",
-  "finance",
-  "catering",
-]);
+/** LODIT admin portal — only backend `admin` role may sign in here. */
+const PORTAL_ROLES = new Set(["admin"]);
 
 function isPortalRole(role) {
   return PORTAL_ROLES.has(role);

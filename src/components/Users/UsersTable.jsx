@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+﻿import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Box,
@@ -6,14 +6,10 @@ import {
   Button,
   Chip,
   IconButton,
-  TextField,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
   Stack,
   CircularProgress,
   Alert,
+  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -22,27 +18,28 @@ import {
   TableRow,
   TablePagination,
   Tooltip,
+  TextField,
   InputAdornment,
-  FormControlLabel,
-  Switch,
-  OutlinedInput,
-  Checkbox,
-  ListItemText,
 } from "@mui/material";
 import {
-  Add as AddIcon,
-  Edit as EditIcon,
-  Delete as DeleteIcon,
   Person as PersonIcon,
   Email as EmailIcon,
   Phone as PhoneIcon,
   Visibility as ViewIcon,
-  ToggleOn as ToggleOnIcon,
-  ToggleOff as ToggleOffIcon,
-  Badge as BadgeIcon,
+  Visibility,
+  VisibilityOff,
+  Block as SuspendIcon,
+  Lock as CloseAccountIcon,
+  Lock as LockIcon,
+  CheckCircle as ActivateIcon,
   Groups as GroupsIcon,
-  Public as PublicIcon,
-  MenuBook as MenuBookIcon,
+  Verified as VerifiedIcon,
+  PersonAdd as PersonAddIcon,
+  Delete as DeleteIcon,
+  Tag as TagIcon,
+  Badge as BadgeIcon,
+  FormatListNumbered as NumberIcon,
+  MoreHoriz as ActionsIcon,
 } from "@mui/icons-material";
 import Swal from "sweetalert2";
 import {
@@ -50,54 +47,332 @@ import {
   authJsonHeaders,
   getPortalToken,
   getPortalUser,
-  updatePortalUser,
-  formatRole,
-  getActorFromStorage,
-  assignableRoles,
   profileImageSrc,
-  createRoleActionLabel,
-  editRoleActionLabel,
   primaryGreen,
   primaryDark,
   warmCream,
   textPrimary,
   textSecondary,
   textMuted,
-  inputSx,
-  primaryBtnSx,
   ghostBtnSx,
-  pageShellSx,
+  primaryBtnSx,
+  inputSx,
+  usersListShellSx,
+  accentGold,
+  navy,
 } from "./usersShared";
-import BrandPageLoader from "../Util/BrandPageLoader";
 import {
   UsersHero,
   RoleTabs,
   PremiumDialog,
   DetailField,
   UserAvatar,
-  HeroActionButton,
   RoleBadge,
+  HeroActionButton,
 } from "./usersUi";
-import useProgrammeEnrolmentOptions from "./useProgrammeEnrolmentOptions";
 
-const emptyForm = () => ({
-  email: "",
-  password: "",
+const emptyAdminForm = () => ({
   full_name: "",
+  email: "",
   phone: "",
-  admission_number: "",
-  role: "lecturer",
-  position: "",
-  is_public: false,
-  department_ids: [],
-  programme_id: "",
-  year_of_study: "",
-  semester: "",
-  student_status: "active",
-  profileFile: null,
-  profilePreview: "",
-  removeProfileImage: false,
+  password: "",
 });
+
+const STATUS_STYLES = {
+  active: {
+    bgcolor: "rgba(27,94,168,0.1)",
+    color: primaryDark,
+    border: "rgba(27,94,168,0.2)",
+  },
+  pending_verification: {
+    bgcolor: "rgba(200,168,64,0.15)",
+    color: navy,
+    border: "rgba(200,168,64,0.35)",
+  },
+  suspended: {
+    bgcolor: "rgba(180,60,40,0.1)",
+    color: "#9B2C1A",
+    border: "rgba(180,60,40,0.25)",
+  },
+  closed: {
+    bgcolor: "rgba(30,40,88,0.08)",
+    color: textSecondary,
+    border: "rgba(30,40,88,0.15)",
+  },
+};
+
+function accountStatusOf(user) {
+  const raw = String(user?.account_status || "").trim();
+  if (raw && STATUS_STYLES[raw]) return raw;
+  if (raw) return raw;
+  return user?.is_active === false ? "suspended" : "active";
+}
+
+function formatAccountStatus(status) {
+  return String(status || "—")
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function StatusChip({ status }) {
+  const style = STATUS_STYLES[status] || STATUS_STYLES.pending_verification;
+  return (
+    <Chip
+      label={formatAccountStatus(status)}
+      size="small"
+      sx={{
+        fontWeight: 700,
+        fontSize: "0.7rem",
+        height: 24,
+        bgcolor: style.bgcolor,
+        color: style.color,
+        border: `1px solid ${style.border}`,
+      }}
+    />
+  );
+}
+
+function UsersTableSkeletonRows({ count = 8 }) {
+  return Array.from({ length: count }, (_, idx) => (
+    <TableRow key={`skeleton-${idx}`} sx={{ "& td": { borderColor: "rgba(27,94,168,0.06)", py: 1 } }}>
+      <TableCell>
+        <Skeleton variant="text" width={18} height={18} sx={{ mx: "auto" }} />
+      </TableCell>
+      <TableCell>
+        <Stack direction="row" spacing={1.25} alignItems="center">
+          <Skeleton variant="circular" width={36} height={36} />
+          <Box sx={{ minWidth: 0, flex: 1 }}>
+            <Skeleton variant="text" width="48%" height={16} />
+            <Skeleton variant="text" width="64%" height={14} />
+          </Box>
+        </Stack>
+      </TableCell>
+      <TableCell>
+        <Skeleton variant="rounded" width={72} height={24} sx={{ borderRadius: "8px" }} />
+      </TableCell>
+      <TableCell>
+        <Skeleton variant="rounded" width={64} height={24} sx={{ borderRadius: "8px" }} />
+      </TableCell>
+      <TableCell align="right">
+        <Stack direction="row" spacing={0.75} justifyContent="flex-end">
+          <Skeleton variant="circular" width={28} height={28} />
+          <Skeleton variant="circular" width={28} height={28} />
+          <Skeleton variant="circular" width={28} height={28} />
+        </Stack>
+      </TableCell>
+    </TableRow>
+  ));
+}
+
+function UsersCardSkeletonList({ count = 6 }) {
+  return (
+    <Stack spacing={1.25} sx={{ p: { xs: 1.25, sm: 1.5 } }}>
+      {Array.from({ length: count }, (_, idx) => (
+        <Box
+          key={`card-skeleton-${idx}`}
+          sx={{
+            p: 1.5,
+            borderRadius: "16px",
+            border: "1px solid rgba(27,94,168,0.1)",
+            bgcolor: "var(--kd-surface)",
+          }}
+        >
+          <Stack direction="row" spacing={1.25} alignItems="center">
+            <Skeleton variant="circular" width={48} height={48} />
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Skeleton variant="text" width="55%" height={18} />
+              <Skeleton variant="text" width="75%" height={14} />
+            </Box>
+            <Skeleton variant="rounded" width={28} height={22} />
+          </Stack>
+          <Stack spacing={1} sx={{ mt: 1.5 }}>
+            <Skeleton variant="rounded" height={42} sx={{ borderRadius: "12px" }} />
+            <Skeleton variant="rounded" height={42} sx={{ borderRadius: "12px" }} />
+            <Skeleton variant="rounded" height={42} sx={{ borderRadius: "12px" }} />
+          </Stack>
+        </Box>
+      ))}
+    </Stack>
+  );
+}
+
+function CardField({ icon, label, children }) {
+  return (
+    <Box
+      sx={{
+        display: "flex",
+        gap: 1.1,
+        alignItems: "flex-start",
+        p: 1.15,
+        borderRadius: "12px",
+        bgcolor: warmCream,
+        border: "1px solid rgba(27,94,168,0.1)",
+        minWidth: 0,
+      }}
+    >
+      <Box
+        sx={{
+          width: 30,
+          height: 30,
+          borderRadius: "9px",
+          bgcolor: "rgba(27,94,168,0.08)",
+          color: primaryGreen,
+          display: "grid",
+          placeItems: "center",
+          flexShrink: 0,
+          mt: 0.1,
+          "& svg": { fontSize: "1rem" },
+        }}
+      >
+        {icon}
+      </Box>
+      <Box sx={{ minWidth: 0, flex: 1 }}>
+        <Typography
+          sx={{
+            fontSize: "0.62rem",
+            fontWeight: 700,
+            color: textMuted,
+            textTransform: "uppercase",
+            letterSpacing: "0.08em",
+            lineHeight: 1.2,
+            mb: 0.35,
+          }}
+        >
+          {label}
+        </Typography>
+        <Box sx={{ minWidth: 0 }}>{children}</Box>
+      </Box>
+    </Box>
+  );
+}
+
+function UserMobileCard({ row, index, actions }) {
+  const status = accountStatusOf(row);
+  return (
+    <Box
+      sx={{
+        p: 1.5,
+        borderRadius: "16px",
+        border: "1px solid rgba(27,94,168,0.12)",
+        bgcolor: "var(--kd-surface)",
+        boxShadow: "0 8px 22px -14px rgba(20,26,58,0.2)",
+      }}
+    >
+      <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 1.35 }}>
+        <UserAvatar name={row.full_name} role={row.role} src={row} size={48} />
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography
+            sx={{
+              fontWeight: 800,
+              color: textPrimary,
+              fontSize: "0.98rem",
+              lineHeight: 1.25,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {row.full_name || "—"}
+          </Typography>
+          <Typography
+            sx={{
+              fontSize: "0.76rem",
+              color: textSecondary,
+              mt: 0.2,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {row.email}
+          </Typography>
+        </Box>
+      </Stack>
+
+      <Stack spacing={1}>
+        <CardField icon={<NumberIcon fontSize="small" />} label="#">
+          <Typography sx={{ fontWeight: 700, fontSize: "0.88rem", color: textPrimary }}>
+            {index}
+          </Typography>
+        </CardField>
+        <CardField icon={<PersonIcon fontSize="small" />} label="User">
+          <Typography sx={{ fontWeight: 700, fontSize: "0.88rem", color: textPrimary, lineHeight: 1.3 }}>
+            {row.full_name || "—"}
+          </Typography>
+          <Stack direction="row" spacing={0.6} alignItems="center" sx={{ mt: 0.35, minWidth: 0 }}>
+            <EmailIcon sx={{ fontSize: 14, color: textMuted, flexShrink: 0 }} />
+            <Typography
+              sx={{
+                fontSize: "0.76rem",
+                color: textSecondary,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {row.email}
+            </Typography>
+          </Stack>
+          {row.phone ? (
+            <Stack direction="row" spacing={0.6} alignItems="center" sx={{ mt: 0.25, minWidth: 0 }}>
+              <PhoneIcon sx={{ fontSize: 14, color: textMuted, flexShrink: 0 }} />
+              <Typography sx={{ fontSize: "0.76rem", color: textSecondary }}>{row.phone}</Typography>
+            </Stack>
+          ) : null}
+        </CardField>
+        <CardField icon={<TagIcon fontSize="small" />} label="Role">
+          <RoleBadge role={row.role} />
+        </CardField>
+        <CardField icon={<BadgeIcon fontSize="small" />} label="Account status">
+          <StatusChip status={status} />
+        </CardField>
+        <CardField icon={<ActionsIcon fontSize="small" />} label="Actions">
+          <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap sx={{ pt: 0.15 }}>
+            {actions.map((action) => (
+              <Tooltip key={action.title} title={action.title}>
+                <IconButton
+                  size="small"
+                  onClick={action.onClick}
+                  sx={{
+                    color: action.color,
+                    bgcolor: "rgba(27,94,168,0.05)",
+                    border: "1px solid rgba(27,94,168,0.1)",
+                    borderRadius: "10px",
+                    "&:hover": { bgcolor: warmCream },
+                  }}
+                >
+                  {action.icon}
+                </IconButton>
+              </Tooltip>
+            ))}
+          </Stack>
+        </CardField>
+      </Stack>
+    </Box>
+  );
+}
+
+async function promptReason({ title, confirmText, placeholder }) {
+  const result = await Swal.fire({
+    title,
+    input: "textarea",
+    inputLabel: "Reason (required)",
+    inputPlaceholder: placeholder || "Explain why this action is needed…",
+    inputAttributes: { "aria-label": "Reason" },
+    showCancelButton: true,
+    confirmButtonColor: primaryGreen,
+    cancelButtonColor: "#78716C",
+    confirmButtonText: confirmText,
+    inputValidator: (value) => {
+      if (!value || String(value).trim().length < 3) {
+        return "Please enter a reason of at least 3 characters.";
+      }
+      return null;
+    },
+  });
+  if (!result.isConfirmed) return null;
+  return String(result.value).trim();
+}
 
 export default function UsersTable() {
   const navigate = useNavigate();
@@ -114,44 +389,20 @@ export default function UsersTable() {
   const [activeTab, setActiveTab] = useState(initialTab >= 0 ? initialTab : 0);
   const [totalUsers, setTotalUsers] = useState(0);
   const [openView, setOpenView] = useState(false);
-  const [openEdit, setOpenEdit] = useState(false);
+  const [openCreate, setOpenCreate] = useState(false);
+  const [createForm, setCreateForm] = useState(emptyAdminForm());
+  const [showPassword, setShowPassword] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
-  const [form, setForm] = useState(emptyForm());
-  const [saving, setSaving] = useState(false);
-  const [programmes, setProgrammes] = useState([]);
-  const [departments, setDepartments] = useState([]);
+  const [actionBusy, setActionBusy] = useState(false);
 
-  const actor = getActorFromStorage();
+  const actor = getPortalUser();
   const activeRoleTab = ROLE_TABS[activeTab] || ROLE_TABS[0];
   const activeRole = activeRoleTab.value;
-  const createButtonLabel = createRoleActionLabel(activeRole);
-  const editDialogTitle = editRoleActionLabel(form.role || selectedUser?.role || activeRole);
-  const canAssignActiveRole = assignableRoles(actor?.role).includes(activeRole);
-  const enrolment = useProgrammeEnrolmentOptions(
-    form.role === "student" ? form.programme_id : ""
-  );
-
-  useEffect(() => {
-    if (form.role !== "student" || !form.programme_id || enrolment.loading) return;
-    setForm((prev) => {
-      const yearOk = enrolment.years.some((y) => String(y) === String(prev.year_of_study));
-      const semOk = enrolment.semesters.some((s) => String(s) === String(prev.semester));
-      if (yearOk && semOk) return prev;
-      return {
-        ...prev,
-        year_of_study: yearOk
-          ? prev.year_of_study
-          : enrolment.years[0] != null
-            ? String(enrolment.years[0])
-            : "",
-        semester: semOk
-          ? prev.semester
-          : enrolment.semesters[0] != null
-            ? String(enrolment.semesters[0])
-            : "",
-      };
-    });
-  }, [form.role, form.programme_id, enrolment.loading, enrolment.years, enrolment.semesters]);
+  const isAdminTab = activeRole === "admin";
+  const isCustomerTab = activeRole === "customer";
+  const isDriverTab = activeRole === "driver";
+  const moderationEnabled = isCustomerTab || isDriverTab;
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -226,29 +477,6 @@ export default function UsersTable() {
     setActiveTab((prev) => (prev === idx ? prev : idx));
   }, [searchParams]);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const token = getPortalToken();
-        const [progRes, deptRes] = await Promise.all([
-          fetch("/api/programmes?is_active=true&limit=100", {
-            headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
-          }),
-          fetch("/api/departments?is_active=true&limit=100", {
-            headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
-          }),
-        ]);
-        const progData = await progRes.json().catch(() => ({}));
-        const deptData = await deptRes.json().catch(() => ({}));
-        if (progRes.ok && progData.success) setProgrammes(Array.isArray(progData.data) ? progData.data : []);
-        if (deptRes.ok && deptData.success) setDepartments(Array.isArray(deptData.data) ? deptData.data : []);
-      } catch {
-        setProgrammes([]);
-        setDepartments([]);
-      }
-    })();
-  }, []);
-
   const handleTabChange = (_, newValue) => {
     setActiveTab(newValue);
     setPage(0);
@@ -258,53 +486,197 @@ export default function UsersTable() {
     }
   };
 
-  const goCreateForActiveTab = () => {
-    navigate(`/users/create?role=${encodeURIComponent(activeRole)}`);
+  const closeDialogs = () => {
+    setOpenView(false);
+    setOpenCreate(false);
+    setSelectedUser(null);
+    setCreateForm(emptyAdminForm());
+    setShowPassword(false);
   };
 
-  const mapUserToForm = (u) => ({
-    email: u.email ?? "",
-    password: "",
-    full_name: u.full_name ?? "",
-    phone: u.phone ?? "",
-    admission_number: u.admission_number ?? "",
-    role: u.role ?? "lecturer",
-    position: u.position ?? "",
-    is_public: Boolean(u.is_public),
-    department_ids: Array.isArray(u.department_ids)
-      ? u.department_ids
-      : Array.isArray(u.departments)
-        ? u.departments.map((d) => d.id)
-        : u.department_id || u.department?.id
-          ? [u.department_id || u.department.id]
-          : [],
-    programme_id: u.programme_id || u.programme?.id || "",
-    year_of_study: u.year_of_study != null ? String(u.year_of_study) : "",
-    semester: u.semester != null ? String(u.semester) : "",
-    student_status: u.student_status || "active",
-    profileFile: null,
-    profilePreview: profileImageSrc(u),
-    removeProfileImage: false,
-  });
+  const openCreateAdmin = () => {
+    setCreateForm(emptyAdminForm());
+    setShowPassword(false);
+    setOpenCreate(true);
+  };
 
-  const handleEditOpen = (user) => {
-    setSelectedUser(user);
-    setForm(mapUserToForm(user));
-    setOpenEdit(true);
+  const handleCreateAdmin = async () => {
+    const token = getPortalToken();
+    if (!token) {
+      Swal.fire({
+        icon: "error",
+        title: "Not signed in",
+        text: "Please sign in again.",
+        confirmButtonColor: primaryGreen,
+      });
+      return;
+    }
+
+    const full_name = createForm.full_name.trim();
+    const email = createForm.email.trim().toLowerCase();
+    const phone = createForm.phone.trim();
+    const password = createForm.password;
+
+    if (!full_name || !email || !password) {
+      Swal.fire({
+        icon: "warning",
+        title: "Missing fields",
+        text: "Full name, email, and password are required.",
+        confirmButtonColor: primaryGreen,
+      });
+      return;
+    }
+    if (password.length < 6) {
+      Swal.fire({
+        icon: "warning",
+        title: "Weak password",
+        text: "Password must be at least 6 characters.",
+        confirmButtonColor: primaryGreen,
+      });
+      return;
+    }
+
+    setCreating(true);
+    try {
+      const res = await fetch("/api/users", {
+        method: "POST",
+        headers: authJsonHeaders(token),
+        body: JSON.stringify({
+          full_name,
+          email,
+          phone: phone || undefined,
+          password,
+          role: "admin",
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "Could not create admin");
+      }
+
+      setOpenCreate(false);
+      setCreateForm(emptyAdminForm());
+      await fetchUsers();
+      Swal.fire({
+        icon: "success",
+        title: "Admin created",
+        text: data.data?.full_name
+          ? `${data.data.full_name} was added successfully.`
+          : "The admin account was created.",
+        confirmButtonColor: primaryGreen,
+        timer: 1800,
+        showConfirmButton: false,
+      });
+    } catch (e) {
+      Swal.fire({
+        icon: "error",
+        title: "Create failed",
+        text: e.message,
+        confirmButtonColor: primaryGreen,
+      });
+    } finally {
+      setCreating(false);
+    }
   };
 
   const handleViewOpen = (user) => {
+    if (user.role === "driver") {
+      navigate(`/users/drivers/${user.id}`);
+      return;
+    }
     setSelectedUser(user);
     setOpenView(true);
   };
 
-  const handleDelete = async (user) => {
+  const patchAccountStatus = async (user, accountStatus, reason) => {
+    const token = getPortalToken();
+    if (!token) return false;
+    setActionBusy(true);
+    try {
+      const res = await fetch(`/api/users/${user.id}/account-status`, {
+        method: "PATCH",
+        headers: authJsonHeaders(token),
+        body: JSON.stringify({
+          account_status: accountStatus,
+          reason: reason || undefined,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "Could not update account status");
+      }
+      await fetchUsers();
+      if (selectedUser?.id === user.id) {
+        setSelectedUser({ ...user, ...data.data });
+      }
+      Swal.fire({
+        icon: "success",
+        title: data.message || "Updated",
+        timer: 1600,
+        showConfirmButton: false,
+        confirmButtonColor: primaryGreen,
+      });
+      return true;
+    } catch (e) {
+      Swal.fire({ icon: "error", title: "Error", text: e.message, confirmButtonColor: primaryGreen });
+      return false;
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleSuspend = async (user) => {
+    const reason = await promptReason({
+      title: `Suspend ${user.full_name}?`,
+      confirmText: "Suspend",
+      placeholder: "Reason for suspension…",
+    });
+    if (!reason) return;
+    await patchAccountStatus(user, "suspended", reason);
+  };
+
+  const handleClose = async (user) => {
+    const reason = await promptReason({
+      title: `Close ${user.full_name}?`,
+      confirmText: "Close account",
+      placeholder: "Reason for closing this account…",
+    });
+    if (!reason) return;
+    await patchAccountStatus(user, "closed", reason);
+  };
+
+  const handleReactivate = async (user) => {
     const result = await Swal.fire({
-      title: "Delete user?",
-      text: `Remove "${user.full_name}"? This cannot be undone.`,
-      icon: "warning",
+      title: "Reactivate account?",
+      text: `Restore "${user.full_name}" to active status.`,
+      icon: "question",
       showCancelButton: true,
       confirmButtonColor: primaryGreen,
+      cancelButtonColor: "#78716C",
+      confirmButtonText: "Reactivate",
+    });
+    if (!result.isConfirmed) return;
+    await patchAccountStatus(user, "active");
+  };
+
+  const handleDeleteAdmin = async (user) => {
+    if (!user || user.role !== "admin") return;
+    if (actor?.id && user.id === actor.id) {
+      Swal.fire({
+        icon: "warning",
+        title: "Not allowed",
+        text: "You cannot delete your own admin account.",
+        confirmButtonColor: primaryGreen,
+      });
+      return;
+    }
+
+    const result = await Swal.fire({
+      title: "Delete admin?",
+      text: `Permanently remove "${user.full_name}"? This cannot be undone.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: primaryDark,
       cancelButtonColor: "#78716C",
       confirmButtonText: "Delete",
     });
@@ -313,185 +685,270 @@ export default function UsersTable() {
     const token = getPortalToken();
     if (!token) return;
 
+    setActionBusy(true);
     try {
       const res = await fetch(`/api/users/${user.id}`, {
         method: "DELETE",
         headers: authJsonHeaders(token),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) {
-        throw new Error(data.message || "Delete failed");
+        throw new Error(data.message || "Could not delete admin");
+      }
+      if (selectedUser?.id === user.id) {
+        setOpenView(false);
+        setSelectedUser(null);
       }
       await fetchUsers();
       Swal.fire({
         icon: "success",
-        title: "Deleted",
-        text: "User removed successfully.",
-        confirmButtonColor: primaryGreen,
+        title: "Admin deleted",
         timer: 1600,
         showConfirmButton: false,
-      });
-    } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message, confirmButtonColor: primaryGreen });
-    }
-  };
-
-  const handleToggleActive = async (user) => {
-    const token = getPortalToken();
-    if (!token) return;
-    try {
-      const res = await fetch(`/api/users/${user.id}/toggle-status`, {
-        method: "PUT",
-        headers: authJsonHeaders(token),
-        body: JSON.stringify({}),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.message || "Could not update status");
-      }
-      await fetchUsers();
-      Swal.fire({
-        icon: "success",
-        title: user.is_active !== false ? "User deactivated" : "User activated",
-        timer: 1400,
-        showConfirmButton: false,
-        confirmButtonColor: primaryGreen,
-      });
-    } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message, confirmButtonColor: primaryGreen });
-    }
-  };
-
-  const handleUpdate = async () => {
-    if (!selectedUser) return;
-    const token = getPortalToken();
-    if (!token) return;
-
-    if (form.role === "student" && !String(form.admission_number || "").trim()) {
-      Swal.fire({
-        icon: "warning",
-        title: "Admission number required",
-        text: "Students must have an admission number.",
-        confirmButtonColor: primaryGreen,
-      });
-      return;
-    }
-    if (form.role === "student") {
-      if (!form.programme_id || !form.year_of_study || !form.semester) {
-        Swal.fire({
-          icon: "warning",
-          title: "Student enrolment incomplete",
-          text: "Programme, year of study, and semester are required for students.",
-          confirmButtonColor: primaryGreen,
-        });
-        return;
-      }
-    }
-    if ((form.role === "hod" || form.role === "lecturer") && !form.department_ids?.length) {
-      Swal.fire({
-        icon: "warning",
-        title: "Department required",
-        text: "A head of department or lecturer must belong to at least one academic department.",
-        confirmButtonColor: primaryGreen,
-      });
-      return;
-    }
-
-    setSaving(true);
-    try {
-      const body = new FormData();
-      body.append("email", form.email.trim());
-      body.append("full_name", form.full_name.trim());
-      body.append("phone", form.phone?.trim() || "");
-      body.append(
-        "admission_number",
-        form.role === "student" ? form.admission_number?.trim() || "" : ""
-      );
-      body.append("role", form.role);
-      body.append(
-        "is_public",
-        form.role !== "student" && form.is_public ? "true" : "false"
-      );
-      if (form.role !== "student") {
-        body.append("position", form.position?.trim() || "");
-        body.append("department_ids", JSON.stringify(form.department_ids || []));
-        body.append("programme_id", "");
-        body.append("year_of_study", "");
-        body.append("semester", "");
-      } else {
-        body.append("position", "");
-        body.append("department_ids", JSON.stringify([]));
-        body.append("programme_id", form.programme_id);
-        body.append("year_of_study", form.year_of_study);
-        body.append("semester", form.semester);
-        body.append("student_status", form.student_status || "active");
-      }
-      if (form.profileFile) {
-        body.append("profile_image", form.profileFile);
-      } else if (form.removeProfileImage) {
-        body.append("remove_profile_image", "true");
-      }
-
-      const res = await fetch(`/api/users/${selectedUser.id}`, {
-        method: "PUT",
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body,
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.message || "Update failed");
-      }
-      setOpenEdit(false);
-      setSelectedUser(null);
-      await fetchUsers();
-
-      try {
-        const me = getPortalUser();
-        if (me?.id && data.data?.id && me.id === data.data.id) {
-          updatePortalUser(data.data);
-          window.dispatchEvent(new CustomEvent("kendu:user-updated", { detail: data.data }));
-        }
-      } catch {
-        // ignore
-      }
-
-      Swal.fire({
-        icon: "success",
-        title: "User updated",
-        text: "Changes saved successfully.",
         confirmButtonColor: primaryGreen,
       });
     } catch (e) {
       Swal.fire({ icon: "error", title: "Error", text: e.message, confirmButtonColor: primaryGreen });
     } finally {
-      setSaving(false);
+      setActionBusy(false);
     }
   };
 
-  const closeDialogs = () => {
-    setOpenView(false);
-    setOpenEdit(false);
-    setSelectedUser(null);
-    setForm(emptyForm());
+  const handleActivateDriver = async (user) => {
+    const token = getPortalToken();
+    if (!token) return;
+
+    const result = await Swal.fire({
+      title: "Activate driver?",
+      text: "Confirm you have reviewed the uploaded documents and vehicle setup.",
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonColor: primaryGreen,
+      cancelButtonColor: "#78716C",
+      confirmButtonText: "Activate",
+    });
+    if (!result.isConfirmed) return;
+
+    setActionBusy(true);
+    try {
+      const res = await fetch(`/api/drivers/${user.id}/verification`, {
+        method: "PATCH",
+        headers: authJsonHeaders(token),
+        body: JSON.stringify({ verification_status: "verified" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "Could not activate driver");
+      }
+      await fetchUsers();
+      Swal.fire({
+        icon: "success",
+        title: data.message || "Driver activated",
+        timer: 1600,
+        showConfirmButton: false,
+        confirmButtonColor: primaryGreen,
+      });
+    } catch (e) {
+      Swal.fire({ icon: "error", title: "Error", text: e.message, confirmButtonColor: primaryGreen });
+    } finally {
+      setActionBusy(false);
+    }
   };
 
-  if (loading && users.length === 0) {
-    return <BrandPageLoader message="Loading users…" />;
-  }
+  const rowActions = (row) => {
+    const status = accountStatusOf(row);
+    const actions = [
+      {
+        title: "View",
+        icon: <ViewIcon fontSize="small" />,
+        onClick: () => handleViewOpen(row),
+        color: textSecondary,
+      },
+    ];
+
+    if (isAdminTab && row.id !== actor?.id) {
+      actions.push({
+        title: "Delete",
+        icon: <DeleteIcon fontSize="small" />,
+        onClick: () => handleDeleteAdmin(row),
+        color: primaryDark,
+      });
+    }
+
+    if (!moderationEnabled) return actions;
+
+    if (status === "suspended" || status === "closed") {
+      actions.push({
+        title: "Reactivate",
+        icon: <ActivateIcon fontSize="small" />,
+        onClick: () => handleReactivate(row),
+        color: primaryGreen,
+      });
+    } else {
+      if (isDriverTab) {
+        const verification = row.driver_profile?.verification_status;
+        if (verification !== "verified") {
+          actions.push({
+            title: "Activate",
+            icon: <VerifiedIcon fontSize="small" />,
+            onClick: () => handleActivateDriver(row),
+            color: accentGold,
+          });
+        }
+      }
+      if (status !== "suspended") {
+        actions.push({
+          title: "Suspend",
+          icon: <SuspendIcon fontSize="small" />,
+          onClick: () => handleSuspend(row),
+          color: "#c8a840",
+        });
+      }
+      if (status !== "closed") {
+        actions.push({
+          title: "Close",
+          icon: <CloseAccountIcon fontSize="small" />,
+          onClick: () => handleClose(row),
+          color: primaryDark,
+        });
+      }
+    }
+
+    return actions;
+  };
+
+  const viewFooter = (() => {
+    if (!selectedUser) return null;
+
+    if (isAdminTab) {
+      const canDelete = selectedUser.id !== actor?.id;
+      if (!canDelete) return null;
+      return (
+        <Button
+          disabled={actionBusy}
+          startIcon={actionBusy ? <CircularProgress size={14} color="inherit" /> : <DeleteIcon />}
+          onClick={() => handleDeleteAdmin(selectedUser)}
+          sx={{
+            textTransform: "none",
+            fontWeight: 700,
+            borderRadius: "12px",
+            minHeight: 44,
+            px: 2.25,
+            bgcolor: "rgba(155,44,26,0.08)",
+            color: "#9B2C1A",
+            border: "1px solid rgba(155,44,26,0.28)",
+            "&:hover": {
+              bgcolor: "rgba(155,44,26,0.14)",
+              borderColor: "#9B2C1A",
+            },
+          }}
+        >
+          Delete admin
+        </Button>
+      );
+    }
+
+    if (!moderationEnabled) return null;
+
+    const status = accountStatusOf(selectedUser);
+
+    if (status === "suspended" || status === "closed") {
+      return (
+        <Button
+          variant="contained"
+          disabled={actionBusy}
+          startIcon={actionBusy ? <CircularProgress size={14} color="inherit" /> : <ActivateIcon />}
+          onClick={() => handleReactivate(selectedUser)}
+          sx={{ ...primaryBtnSx, minHeight: 44, width: { xs: "100%", sm: "auto" } }}
+        >
+          Reactivate
+        </Button>
+      );
+    }
+
+    return (
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: "1fr 1fr",
+          gap: { xs: 1, sm: 1.25 },
+          width: "100%",
+        }}
+      >
+        <Button
+          disabled={actionBusy}
+          startIcon={<SuspendIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />}
+          onClick={() => handleSuspend(selectedUser)}
+          sx={{
+            textTransform: "none",
+            fontWeight: 800,
+            fontSize: { xs: "0.82rem", sm: "0.9rem" },
+            letterSpacing: "-0.01em",
+            borderRadius: "12px",
+            minHeight: { xs: 42, sm: 46 },
+            px: { xs: 1.25, sm: 2 },
+            whiteSpace: "nowrap",
+            bgcolor: accentGold,
+            color: navy,
+            border: "none",
+            boxShadow: "0 6px 16px rgba(200,168,64,0.28)",
+            "& .MuiButton-startIcon": { mr: { xs: 0.6, sm: 0.85 } },
+            "&:hover": {
+              bgcolor: "#b8972f",
+              boxShadow: "0 8px 18px rgba(200,168,64,0.34)",
+            },
+            "&.Mui-disabled": {
+              bgcolor: "rgba(200,168,64,0.35)",
+              color: "rgba(30,40,88,0.55)",
+            },
+          }}
+        >
+          Suspend
+        </Button>
+        <Button
+          disabled={actionBusy}
+          startIcon={<CloseAccountIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />}
+          onClick={() => handleClose(selectedUser)}
+          sx={{
+            textTransform: "none",
+            fontWeight: 800,
+            fontSize: { xs: "0.82rem", sm: "0.9rem" },
+            letterSpacing: "-0.01em",
+            borderRadius: "12px",
+            minHeight: { xs: 42, sm: 46 },
+            px: { xs: 1.25, sm: 2 },
+            whiteSpace: "nowrap",
+            bgcolor: "#9B2C1A",
+            color: "#fff",
+            border: "none",
+            boxShadow: "0 6px 16px rgba(155,44,26,0.28)",
+            "& .MuiButton-startIcon": { mr: { xs: 0.6, sm: 0.85 } },
+            "&:hover": {
+              bgcolor: "#7f2315",
+              boxShadow: "0 8px 18px rgba(155,44,26,0.34)",
+            },
+            "&.Mui-disabled": {
+              bgcolor: "rgba(155,44,26,0.35)",
+              color: "rgba(255,255,255,0.7)",
+            },
+          }}
+        >
+          Close account
+        </Button>
+      </Box>
+    );
+  })();
 
   return (
-    <Box sx={pageShellSx}>
+    <Box sx={usersListShellSx}>
       <UsersHero
-        title="Admin"
-        subtitle={`Create and manage ${activeRoleTab.label.toLowerCase()} accounts`}
-        icon={<GroupsIcon sx={{ fontSize: 28, color: "#fff" }} />}
+        title="Users"
+        keepActionsInline
+        icon={<GroupsIcon sx={{ fontSize: 22, color: "#fff" }} />}
         actions={
-          canAssignActiveRole ? (
-            <HeroActionButton variant="contained" startIcon={<AddIcon />} onClick={goCreateForActiveTab}>
-              {createButtonLabel}
+          isAdminTab ? (
+            <HeroActionButton variant="contained" startIcon={<PersonAddIcon />} onClick={openCreateAdmin}>
+              Create admin
             </HeroActionButton>
           ) : null
         }
@@ -500,70 +957,125 @@ export default function UsersTable() {
       <RoleTabs activeTab={activeTab} onChange={handleTabChange} tabs={ROLE_TABS} />
 
       {error && (
-        <Alert severity="error" sx={{ mb: 2, borderRadius: "14px" }} onClose={() => setError(null)}>
+        <Alert
+          severity="error"
+          sx={{ mb: 1.25, borderRadius: "12px", flexShrink: 0 }}
+          onClose={() => setError(null)}
+        >
           {error}
         </Alert>
       )}
 
       <Box
         sx={{
-          borderRadius: "20px",
+          flex: 1,
+          minHeight: 0,
+          display: "flex",
+          flexDirection: "column",
+          borderRadius: "16px",
           overflow: "hidden",
           border: "1px solid rgba(27,94,168,0.1)",
           bgcolor: "var(--kd-surface)",
-          boxShadow: "0 16px 40px -16px rgba(20,26,58,0.1)",
+          boxShadow: "0 12px 28px -16px rgba(20,26,58,0.1)",
         }}
       >
-        <TableContainer>
-          <Table size="medium" sx={{ minWidth: 640 }}>
+        {/* Mobile cards */}
+        <Box
+          sx={{
+            display: { xs: "block", md: "none" },
+            flex: 1,
+            minHeight: 0,
+            overflow: "auto",
+          }}
+        >
+          {loading ? (
+            <UsersCardSkeletonList count={Math.min(Math.max(rowsPerPage, 4), 6)} />
+          ) : users.length === 0 ? (
+            <Stack alignItems="center" sx={{ py: 6, px: 2 }}>
+              <Typography sx={{ color: textSecondary, fontWeight: 600, textAlign: "center" }}>
+                No {activeRoleTab.label.toLowerCase()} accounts yet.
+              </Typography>
+              {isAdminTab ? (
+                <Button
+                  variant="text"
+                  startIcon={<PersonAddIcon />}
+                  onClick={openCreateAdmin}
+                  sx={{ mt: 1, color: primaryGreen, fontWeight: 700, textTransform: "none" }}
+                >
+                  Create admin
+                </Button>
+              ) : null}
+            </Stack>
+          ) : (
+            <Stack spacing={1.35} sx={{ p: { xs: 1.25, sm: 1.5 } }}>
+              {users.map((row, idx) => (
+                <UserMobileCard
+                  key={row.id}
+                  row={row}
+                  index={page * rowsPerPage + idx + 1}
+                  actions={rowActions(row)}
+                />
+              ))}
+            </Stack>
+          )}
+        </Box>
+
+        {/* Desktop table */}
+        <TableContainer
+          sx={{
+            display: { xs: "none", md: "block" },
+            flex: 1,
+            minHeight: 0,
+            overflow: "auto",
+          }}
+        >
+          <Table size="small" stickyHeader sx={{ minWidth: 640 }}>
             <TableHead>
               <TableRow
                 sx={{
-                  bgcolor: warmCream,
                   "& .MuiTableCell-head": {
+                    bgcolor: warmCream,
                     color: textSecondary,
                     fontWeight: 700,
-                    fontSize: "0.7rem",
+                    fontSize: "0.68rem",
                     textTransform: "uppercase",
                     letterSpacing: "0.08em",
                     borderBottom: `1px solid rgba(27,94,168,0.1)`,
-                    py: 1.75,
+                    py: 1.25,
                   },
                 }}
               >
-                <TableCell width={56}>#</TableCell>
+                <TableCell width={48}>#</TableCell>
                 <TableCell>User</TableCell>
                 <TableCell>Role</TableCell>
-                <TableCell>Status</TableCell>
+                <TableCell>Account status</TableCell>
                 <TableCell align="right">Actions</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {loading ? (
-                <TableRow>
-                  <TableCell colSpan={5} align="center" sx={{ py: 8 }}>
-                    <CircularProgress sx={{ color: primaryGreen }} />
-                  </TableCell>
-                </TableRow>
+                <UsersTableSkeletonRows count={Math.min(Math.max(rowsPerPage, 5), 10)} />
               ) : users.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} align="center" sx={{ py: 8 }}>
-                    <Typography sx={{ color: textSecondary, fontWeight: 600 }}>No users in this tab.</Typography>
-                    {canAssignActiveRole ? (
+                  <TableCell colSpan={5} align="center" sx={{ py: 6 }}>
+                    <Typography sx={{ color: textSecondary, fontWeight: 600 }}>
+                      No {activeRoleTab.label.toLowerCase()} accounts yet.
+                    </Typography>
+                    {isAdminTab ? (
                       <Button
                         variant="text"
-                        startIcon={<AddIcon />}
-                        onClick={goCreateForActiveTab}
+                        startIcon={<PersonAddIcon />}
+                        onClick={openCreateAdmin}
                         sx={{ mt: 1, color: primaryGreen, fontWeight: 700, textTransform: "none" }}
                       >
-                        {createButtonLabel}
+                        Create admin
                       </Button>
                     ) : null}
                   </TableCell>
                 </TableRow>
               ) : (
                 users.map((row, idx) => {
-                  const active = row.is_active !== false;
+                  const status = accountStatusOf(row);
                   return (
                     <TableRow
                       key={row.id}
@@ -571,20 +1083,37 @@ export default function UsersTable() {
                       sx={{
                         transition: "background 0.15s ease",
                         "&:hover": { bgcolor: "rgba(27,94,168,0.04)" },
-                        "& td": { borderColor: "rgba(27,94,168,0.06)" },
+                        "& td": { borderColor: "rgba(27,94,168,0.06)", py: 1 },
                       }}
                     >
-                      <TableCell sx={{ fontWeight: 700, color: textMuted, fontSize: "0.85rem" }}>
+                      <TableCell sx={{ fontWeight: 700, color: textMuted, fontSize: "0.8rem" }}>
                         {page * rowsPerPage + idx + 1}
                       </TableCell>
                       <TableCell>
-                        <Stack direction="row" spacing={1.5} alignItems="center">
-                          <UserAvatar name={row.full_name} role={row.role} src={row} size={42} />
-                          <Box>
-                            <Typography sx={{ fontWeight: 700, color: textPrimary, lineHeight: 1.25 }}>
+                        <Stack direction="row" spacing={1.25} alignItems="center">
+                          <UserAvatar name={row.full_name} role={row.role} src={row} size={36} />
+                          <Box sx={{ minWidth: 0 }}>
+                            <Typography
+                              sx={{
+                                fontWeight: 700,
+                                color: textPrimary,
+                                lineHeight: 1.25,
+                                fontSize: "0.9rem",
+                              }}
+                            >
                               {row.full_name || "—"}
                             </Typography>
-                            <Typography sx={{ fontSize: "0.78rem", color: textSecondary }}>{row.email}</Typography>
+                            <Typography
+                              sx={{
+                                fontSize: "0.75rem",
+                                color: textSecondary,
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {row.email}
+                            </Typography>
                           </Box>
                         </Stack>
                       </TableCell>
@@ -592,50 +1121,11 @@ export default function UsersTable() {
                         <RoleBadge role={row.role} />
                       </TableCell>
                       <TableCell>
-                        <Chip
-                          label={active ? "Active" : "Inactive"}
-                          size="small"
-                          sx={{
-                            fontWeight: 700,
-                            fontSize: "0.72rem",
-                            bgcolor: active ? "rgba(27,94,168,0.1)" : "rgba(30,40,88,0.06)",
-                            color: active ? primaryDark : textSecondary,
-                            border: `1px solid ${active ? "rgba(27,94,168,0.2)" : "rgba(30,40,88,0.1)"}`,
-                          }}
-                        />
+                        <StatusChip status={status} />
                       </TableCell>
                       <TableCell align="right">
                         <Stack direction="row" spacing={0.25} justifyContent="flex-end">
-                          {[
-                            {
-                              title: "View",
-                              icon: <ViewIcon fontSize="small" />,
-                              onClick: () => handleViewOpen(row),
-                              color: textSecondary,
-                            },
-                            {
-                              title: "Edit",
-                              icon: <EditIcon fontSize="small" />,
-                              onClick: () => handleEditOpen(row),
-                              color: primaryGreen,
-                            },
-                            {
-                              title: active ? "Deactivate" : "Activate",
-                              icon: active ? (
-                                <ToggleOnIcon fontSize="small" />
-                              ) : (
-                                <ToggleOffIcon fontSize="small" />
-                              ),
-                              onClick: () => handleToggleActive(row),
-                              color: active ? "#c8a840" : textMuted,
-                            },
-                            {
-                              title: "Delete",
-                              icon: <DeleteIcon fontSize="small" />,
-                              onClick: () => handleDelete(row),
-                              color: primaryDark,
-                            },
-                          ].map((action) => (
+                          {rowActions(row).map((action) => (
                             <Tooltip key={action.title} title={action.title}>
                               <IconButton
                                 size="small"
@@ -671,10 +1161,19 @@ export default function UsersTable() {
           }}
           rowsPerPageOptions={[5, 10, 25, 50]}
           sx={{
+            flexShrink: 0,
             borderTop: `1px solid rgba(27,94,168,0.1)`,
+            minHeight: 48,
             "& .MuiTablePagination-toolbar": {
               fontFamily: '"Plus Jakarta Sans", sans-serif',
               fontWeight: 600,
+              minHeight: 48,
+              px: { xs: 1, sm: 2 },
+              flexWrap: "wrap",
+              rowGap: 0.5,
+            },
+            "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows": {
+              fontSize: { xs: "0.75rem", sm: "0.875rem" },
             },
           }}
         />
@@ -686,77 +1185,43 @@ export default function UsersTable() {
         title={selectedUser?.full_name || "User details"}
         subtitle="Account overview"
         icon={<PersonIcon />}
-        footer={
-          <Button onClick={closeDialogs} sx={ghostBtnSx}>
-            Close
-          </Button>
-        }
+        footer={viewFooter}
       >
         {selectedUser && (
           <Stack spacing={1.5}>
-            <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 1 }}>
-              <UserAvatar name={selectedUser.full_name} role={selectedUser.role} src={selectedUser} size={72} />
+            <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 0.5 }}>
+              <UserAvatar
+                name={selectedUser.full_name}
+                role={selectedUser.role}
+                src={profileImageSrc(selectedUser) || selectedUser}
+                size={64}
+              />
               <Box>
-                <RoleBadge role={selectedUser.role} />
-                <Typography sx={{ fontSize: "0.8rem", color: textSecondary, mt: 0.75 }}>
-                  {selectedUser.is_active !== false ? "Active account" : "Inactive account"}
-                </Typography>
+                <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
+                  <RoleBadge role={selectedUser.role} />
+                  <StatusChip status={accountStatusOf(selectedUser)} />
+                </Stack>
+                {selectedUser.status_reason ? (
+                  <Typography sx={{ fontSize: "0.78rem", color: "#9B2C1A", mt: 0.75 }}>
+                    Reason: {selectedUser.status_reason}
+                  </Typography>
+                ) : null}
+                {selectedUser.status_changed_at ? (
+                  <Typography sx={{ fontSize: "0.72rem", color: textMuted, mt: 0.35 }}>
+                    Status changed {new Date(selectedUser.status_changed_at).toLocaleString()}
+                  </Typography>
+                ) : null}
               </Box>
             </Stack>
+
             <DetailField icon={<PersonIcon fontSize="small" />} label="Full name" value={selectedUser.full_name} />
             <DetailField icon={<EmailIcon fontSize="small" />} label="Email" value={selectedUser.email} />
-            <DetailField icon={<PhoneIcon fontSize="small" />} label="Phone" value={selectedUser.phone} />
-            {selectedUser.role === "student" ? (
-              <>
-                <DetailField
-                  icon={<BadgeIcon fontSize="small" />}
-                  label="Admission number"
-                  value={selectedUser.admission_number}
-                />
-                <DetailField
-                  icon={<MenuBookIcon fontSize="small" />}
-                  label="Programme"
-                  value={selectedUser.programme?.name || "—"}
-                />
-                <DetailField
-                  icon={<BadgeIcon fontSize="small" />}
-                  label="Year / semester"
-                  value={
-                    [
-                      selectedUser.year_of_study != null ? `Year ${selectedUser.year_of_study}` : null,
-                      selectedUser.semester != null ? `Sem ${selectedUser.semester}` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ") || "—"
-                  }
-                />
-              </>
-            ) : (
-              <>
-                <DetailField
-                  icon={<BadgeIcon fontSize="small" />}
-                  label="Position"
-                  value={selectedUser.position || "—"}
-                />
-                <DetailField
-                  icon={<BadgeIcon fontSize="small" />}
-                  label="Departments"
-                  value={
-                    (selectedUser.departments || [])
-                      .map((d) => `${d.name}${d.code ? ` (${d.code})` : ""}`)
-                      .join(", ") ||
-                    selectedUser.department?.name ||
-                    "—"
-                  }
-                />
-                <DetailField
-                  icon={<PublicIcon fontSize="small" />}
-                  label="Public directory"
-                  value={selectedUser.is_public ? "Visible on Meet our staff" : "Hidden from public site"}
-                />
-              </>
-            )}
-            <Box sx={{ p: 1.75, borderRadius: "14px", bgcolor: warmCream, border: `1px solid rgba(27,94,168,0.1)` }}>
+            <DetailField
+              icon={<PhoneIcon fontSize="small" />}
+              label="Phone"
+              value={selectedUser.phone || "—"}
+            />
+            <Box sx={{ p: 1.75, borderRadius: "14px", bgcolor: warmCream, border: "1px solid rgba(27,94,168,0.1)" }}>
               <Typography sx={{ fontSize: "0.75rem", color: textSecondary }}>
                 Last login:{" "}
                 <Box component="span" sx={{ fontWeight: 700, color: textPrimary }}>
@@ -769,121 +1234,37 @@ export default function UsersTable() {
       </PremiumDialog>
 
       <PremiumDialog
-        open={openEdit}
-        onClose={closeDialogs}
-        title={editDialogTitle}
-        subtitle={`Update this ${formatRole(form.role || activeRole).toLowerCase()} account`}
-        icon={<EditIcon />}
+        open={openCreate}
+        onClose={() => {
+          if (!creating) closeDialogs();
+        }}
+        title="Create admin"
+        subtitle="Add another admin account for the LODIT portal"
+        icon={<PersonAddIcon />}
         footer={
           <>
-            <Button onClick={closeDialogs} sx={ghostBtnSx}>
+            <Button onClick={closeDialogs} sx={ghostBtnSx} disabled={creating}>
               Cancel
             </Button>
             <Button
               variant="contained"
-              onClick={handleUpdate}
-              disabled={saving}
-              startIcon={saving ? <CircularProgress size={16} color="inherit" /> : null}
+              onClick={handleCreateAdmin}
+              disabled={creating}
+              startIcon={creating ? <CircularProgress size={16} color="inherit" /> : <PersonAddIcon />}
               sx={primaryBtnSx}
             >
-              {saving ? "Saving…" : "Save changes"}
+              {creating ? "Creating…" : "Create admin"}
             </Button>
           </>
         }
       >
         <Stack spacing={2}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-            <UserAvatar
-              name={form.full_name || selectedUser?.full_name}
-              role={form.role}
-              src={form.removeProfileImage ? "" : form.profilePreview || selectedUser}
-              size={72}
-            />
-            <Box>
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                <Button
-                  component="label"
-                  variant="outlined"
-                  sx={{
-                    fontFamily: '"Plus Jakarta Sans", sans-serif',
-                    textTransform: "none",
-                    fontWeight: 600,
-                    borderRadius: "12px",
-                    borderColor: "rgba(27,94,168,0.3)",
-                    color: primaryGreen,
-                    "&:hover": { borderColor: primaryGreen, bgcolor: "rgba(27,94,168,0.06)" },
-                  }}
-                >
-                  {form.profilePreview && !form.removeProfileImage ? "Change photo" : "Upload photo"}
-                  <input
-                    type="file"
-                    hidden
-                    accept="image/jpeg,image/png,image/webp,image/gif"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      setForm((prev) => ({
-                        ...prev,
-                        profileFile: file,
-                        profilePreview: URL.createObjectURL(file),
-                        removeProfileImage: false,
-                      }));
-                      e.target.value = "";
-                    }}
-                  />
-                </Button>
-                {(form.profilePreview || selectedUser?.profile_image || selectedUser?.profile_image_url) &&
-                !form.removeProfileImage ? (
-                  <Button
-                    type="button"
-                    variant="text"
-                    onClick={() =>
-                      setForm((prev) => ({
-                        ...prev,
-                        profileFile: null,
-                        profilePreview: "",
-                        removeProfileImage: true,
-                      }))
-                    }
-                    sx={{
-                      fontFamily: '"Plus Jakarta Sans", sans-serif',
-                      textTransform: "none",
-                      fontWeight: 600,
-                      color: textSecondary,
-                      "&:hover": { color: "#b42318", bgcolor: "rgba(180,35,24,0.06)" },
-                    }}
-                  >
-                    Remove photo
-                  </Button>
-                ) : null}
-              </Stack>
-              <Typography sx={{ fontSize: "0.75rem", color: textSecondary, mt: 0.75 }}>
-                JPEG, PNG, or WebP · max 5MB
-              </Typography>
-            </Box>
-          </Box>
-          <TextField
-            label="Email address"
-            type="email"
-            fullWidth
-            required
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <EmailIcon sx={{ color: primaryGreen, fontSize: 20 }} />
-                </InputAdornment>
-              ),
-            }}
-            sx={inputSx}
-          />
           <TextField
             label="Full name"
             fullWidth
             required
-            value={form.full_name}
-            onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+            value={createForm.full_name}
+            onChange={(e) => setCreateForm((prev) => ({ ...prev, full_name: e.target.value }))}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
@@ -894,10 +1275,26 @@ export default function UsersTable() {
             sx={inputSx}
           />
           <TextField
+            label="Email address"
+            type="email"
+            fullWidth
+            required
+            value={createForm.email}
+            onChange={(e) => setCreateForm((prev) => ({ ...prev, email: e.target.value }))}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <EmailIcon sx={{ color: primaryGreen, fontSize: 20 }} />
+                </InputAdornment>
+              ),
+            }}
+            sx={inputSx}
+          />
+          <TextField
             label="Phone"
             fullWidth
-            value={form.phone}
-            onChange={(e) => setForm({ ...form, phone: e.target.value })}
+            value={createForm.phone}
+            onChange={(e) => setCreateForm((prev) => ({ ...prev, phone: e.target.value }))}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
@@ -907,212 +1304,35 @@ export default function UsersTable() {
             }}
             sx={inputSx}
           />
-          {form.role === "student" ? (
-            <>
-              <TextField
-                label="Admission number"
-                fullWidth
-                required
-                value={form.admission_number}
-                onChange={(e) => setForm({ ...form, admission_number: e.target.value })}
-                helperText="Required for students"
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <BadgeIcon sx={{ color: primaryGreen, fontSize: 20 }} />
-                    </InputAdornment>
-                  ),
-                }}
-                sx={inputSx}
-              />
-              <FormControl fullWidth required sx={inputSx}>
-                <InputLabel>Programme</InputLabel>
-                <Select
-                  label="Programme"
-                  value={form.programme_id}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      programme_id: e.target.value,
-                      year_of_study: "",
-                      semester: "",
-                    })
-                  }
-                >
-                  {programmes.map((p) => (
-                    <MenuItem key={p.id} value={p.id}>
-                      {p.name}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                <TextField
-                  select
-                  fullWidth
-                  required
-                  label="Year of study"
-                  value={form.year_of_study}
-                  disabled={!form.programme_id || enrolment.loading || enrolment.years.length === 0}
-                  helperText={
-                    !form.programme_id
-                      ? "Select a programme first"
-                      : enrolment.loading
-                        ? "Loading years…"
-                        : undefined
-                  }
-                  onChange={(e) => setForm({ ...form, year_of_study: e.target.value })}
-                  sx={inputSx}
-                >
-                  {enrolment.years.map((y) => (
-                    <MenuItem key={y} value={String(y)}>
-                      Year {y}
-                    </MenuItem>
-                  ))}
-                </TextField>
-                <TextField
-                  select
-                  fullWidth
-                  required
-                  label="Semester"
-                  value={form.semester}
-                  disabled={!form.programme_id || enrolment.loading || enrolment.semesters.length === 0}
-                  helperText={
-                    !form.programme_id
-                      ? "Select a programme first"
-                      : enrolment.loading
-                        ? "Loading semesters…"
-                        : undefined
-                  }
-                  onChange={(e) => setForm({ ...form, semester: e.target.value })}
-                  sx={inputSx}
-                >
-                  {enrolment.semesters.map((s) => (
-                    <MenuItem key={s} value={String(s)}>
-                      {enrolment.semester_labels?.[s] || `Semester ${s}`}
-                    </MenuItem>
-                  ))}
-                </TextField>
-              </Stack>
-              <TextField
-                select
-                fullWidth
-                required
-                label="Student status"
-                value={form.student_status || "active"}
-                onChange={(e) => setForm({ ...form, student_status: e.target.value })}
-                sx={inputSx}
-              >
-                <MenuItem value="active">Active</MenuItem>
-                <MenuItem value="suspended">Suspended</MenuItem>
-                <MenuItem value="awaiting_semester">Awaiting semester</MenuItem>
-              </TextField>
-            </>
-          ) : (
-            <>
-              <TextField
-                label="Position / title"
-                fullWidth
-                value={form.position}
-                onChange={(e) => setForm({ ...form, position: e.target.value })}
-                helperText="e.g. Principal, Clinical Instructor"
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <BadgeIcon sx={{ color: primaryGreen, fontSize: 20 }} />
-                    </InputAdornment>
-                  ),
-                }}
-                sx={inputSx}
-              />
-              <FormControl
-                fullWidth
-                required={form.role === "hod" || form.role === "lecturer"}
-                sx={inputSx}
-              >
-                <InputLabel>Departments</InputLabel>
-                <Select
-                  label="Departments"
-                  multiple
-                  value={form.department_ids}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      department_ids:
-                        typeof e.target.value === "string"
-                          ? e.target.value.split(",")
-                          : e.target.value,
-                    })
-                  }
-                  input={<OutlinedInput label="Departments" />}
-                  renderValue={(selected) => (
-                    <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
-                      {selected.map((id) => {
-                        const dept = departments.find((d) => d.id === id);
-                        return (
-                          <Chip
-                            key={id}
-                            size="small"
-                            label={dept ? `${dept.name}${dept.code ? ` (${dept.code})` : ""}` : id}
-                          />
-                        );
-                      })}
-                    </Box>
-                  )}
-                >
-                  {departments.map((dept) => (
-                    <MenuItem key={dept.id} value={dept.id}>
-                      <Checkbox checked={form.department_ids.includes(dept.id)} />
-                      <ListItemText primary={dept.name} secondary={dept.code || undefined} />
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-              {(form.role === "hod" || form.role === "lecturer") ? (
-                <Typography sx={{ fontSize: "0.78rem", color: textSecondary, mt: -0.5 }}>
-                  Heads of department and lecturers can belong to more than one department.
-                </Typography>
-              ) : null}
-            </>
-          )}
           <TextField
-            label="Role"
+            label="Password"
+            type={showPassword ? "text" : "password"}
             fullWidth
-            value={formatRole(form.role || activeRole)}
-            InputProps={{ readOnly: true }}
-            helperText="Role is fixed to this tab. Switch tabs to manage a different role."
+            required
+            value={createForm.password}
+            onChange={(e) => setCreateForm((prev) => ({ ...prev, password: e.target.value }))}
+            helperText="At least 6 characters"
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <LockIcon sx={{ color: primaryGreen, fontSize: 20 }} />
+                </InputAdornment>
+              ),
+              endAdornment: (
+                <InputAdornment position="end">
+                  <IconButton
+                    edge="end"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    size="small"
+                  >
+                    {showPassword ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}
+                  </IconButton>
+                </InputAdornment>
+              ),
+            }}
             sx={inputSx}
           />
-          {form.role !== "student" ? (
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={Boolean(form.is_public)}
-                  onChange={(e) => setForm({ ...form, is_public: e.target.checked })}
-                  sx={{
-                    "& .MuiSwitch-switchBase.Mui-checked": { color: primaryGreen },
-                    "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": {
-                      bgcolor: primaryGreen,
-                    },
-                  }}
-                />
-              }
-              label={
-                <Box>
-                  <Typography sx={{ fontWeight: 600, color: textPrimary, fontSize: "0.9rem" }}>
-                    Show on public site
-                  </Typography>
-                  <Typography sx={{ fontSize: "0.75rem", color: textSecondary }}>
-                    Visible on Meet our staff when enabled
-                  </Typography>
-                </Box>
-              }
-              sx={{ alignItems: "flex-start", ml: 0 }}
-            />
-          ) : null}
-          <Typography sx={{ fontSize: "0.78rem", color: textSecondary }}>
-            Password changes are managed in Settings.
-          </Typography>
         </Stack>
       </PremiumDialog>
     </Box>

@@ -9,9 +9,6 @@ import {
   CircularProgress,
   InputAdornment,
   IconButton,
-  Tooltip,
-  useTheme,
-  useMediaQuery,
   Dialog,
   DialogContent,
   Snackbar,
@@ -24,94 +21,44 @@ import {
   LockOutlined as Lock,
   ArrowForward,
   Close,
-  MarkEmailRead,
   ErrorOutline,
   KeyboardCapslock,
   CheckRounded,
   WifiOff,
-  DarkModeRounded,
-  LightModeRounded,
 } from "@mui/icons-material";
 import { savePortalSession } from "../auth/portalAuth";
 import { homeForRole } from "../auth/roleAccess";
-import { applyThemeMode, getStoredThemeMode } from "../theme/themeMode";
 
+/** Matches lodit_public brand.js / homeShared — navy + orange */
 const BRAND = {
-  navy: "#1e2858",
-  navyDeep: "#0c1228",
-  green: "#1B5EA8",
-  greenDark: "#0E3D73",
-  gold: "#c8a840",
-  goldSoft: "#e8d9a0",
-  goldMuted: "#d4c078",
-  name: "Kendu Adventist School of Medical Sciences",
-  shortName: "Kendu Adventist School",
-  mark: "Kendu",
+  navy: "#0B1F3A",
+  navyDeep: "#061428",
+  navyMid: "#16325A",
+  gold: "#F15A22",
+  goldMuted: "#FF7A45",
+  white: "#FFFFFF",
+  ink: "#0B1F3A",
+  inkMuted: "rgba(11, 31, 58, 0.72)",
+  inkSoft: "rgba(11, 31, 58, 0.55)",
+  border: "rgba(11, 31, 58, 0.1)",
+  accentWash: "rgba(241, 90, 34, 0.12)",
+  name: "LODIT",
+  tagline: "Smarter Logistics. A Faster Kenya.",
 };
 
-const LIGHT = {
-  panel: "rgba(255, 255, 255, 0.92)",
-  panelBorder: "rgba(255, 255, 255, 0.55)",
-  paper: "#ffffff",
-  ink: BRAND.navy,
-  inkSoft: "rgba(30, 40, 88, 0.72)",
-  inkMute: "rgba(30, 40, 88, 0.52)",
-  border: "rgba(30, 40, 88, 0.22)",
-  accent: BRAND.green,
-  accentStrong: BRAND.greenDark,
-  accentWash: "rgba(27, 94, 168, 0.1)",
-  danger: "#b42318",
-  dangerWash: "rgba(180, 35, 24, 0.07)",
-  dangerLine: "rgba(180, 35, 24, 0.22)",
-  warn: "#b45309",
-  warnWash: "rgba(180, 83, 9, 0.08)",
-  warnLine: "rgba(180, 83, 9, 0.25)",
-  logoShadow: "0 12px 32px -12px rgba(8, 24, 40, 0.45)",
-  panelShadow: "0 32px 80px -24px rgba(8, 16, 40, 0.55), 0 0 0 1px rgba(255,255,255,0.4) inset",
-};
+const LOGO_SRC = "/lodit_logo.png";
+const HERO_VIDEO_SRC = "/videos/lodit-login-logistics.mp4";
 
-const DARK = {
-  panel: "rgba(18, 24, 40, 0.88)",
-  panelBorder: "rgba(233, 237, 248, 0.12)",
-  paper: "#1b2232",
-  ink: "#e9edf8",
-  inkSoft: "rgba(233, 237, 248, 0.74)",
-  inkMute: "rgba(233, 237, 248, 0.52)",
-  border: "rgba(233, 237, 248, 0.28)",
-  accent: "#7cb3f0",
-  accentStrong: "#a9cdf6",
-  accentWash: "rgba(124, 179, 240, 0.16)",
-  danger: "#fca5a5",
-  dangerWash: "rgba(248, 113, 113, 0.1)",
-  dangerLine: "rgba(248, 113, 113, 0.3)",
-  warn: "#fcd34d",
-  warnWash: "rgba(252, 211, 77, 0.08)",
-  warnLine: "rgba(252, 211, 77, 0.28)",
-  logoShadow: "0 12px 32px -12px rgba(0, 0, 0, 0.7)",
-  panelShadow: "0 32px 80px -20px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255,255,255,0.06) inset",
-};
-
-const fontDisplay = '"Fraunces", "Georgia", serif';
-const fontBody = '"Plus Jakarta Sans", system-ui, sans-serif';
+const fontBody = '"Plus Jakarta Sans", "Open Sans", system-ui, sans-serif';
 
 const ADMIN_PORTAL_LOGIN_BLOCKED_ROLES = ["student"];
-const LAST_EMAIL_KEY = "kendu-admin-last-email";
+const LAST_EMAIL_KEY = "lodit-admin-last-email";
 const SUCCESS_PAUSE_MS = 450;
-
-const HERO_IMAGES = [
-  { file: "kendu 1.jpg", caption: "Where future clinicians learn, grow, and celebrate together" },
-  { file: "kendu 2.jpg", caption: "Hands-on training that turns calling into care" },
-  { file: "kendu 3.jpg", caption: "Classrooms filled with curiosity and purpose" },
-  { file: "kendu 4.jpg", caption: "A campus rooted in faith, service, and community" },
-];
-
-const SLIDE_INTERVAL_MS = 7500;
-const SLIDE_CROSSFADE_MS = 1800;
 const ICON_GUTTER = 46;
 
-function heroImageSrc(filename) {
-  return `/images/${encodeURIComponent(filename)}`;
-}
+/** Height-only compaction — do not compress tall phones by width */
+const SHORT = "@media (max-height: 700px)";
+const TINY = "@media (max-height: 580px)";
 
 function validateEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(email));
@@ -125,80 +72,88 @@ function readLastEmail() {
   }
 }
 
-function greeting(now) {
-  const h = now.getHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-}
-
-function fieldSx(t) {
+function fieldSx() {
   return {
     "& .MuiOutlinedInput-root": {
       borderRadius: "14px",
-      bgcolor: t.paper,
+      bgcolor: BRAND.white,
       fontFamily: fontBody,
-      fontSize: "0.95rem",
-      transition: "box-shadow 0.2s ease, background-color 0.3s ease",
-      "& fieldset": { borderColor: t.border, borderWidth: "1.5px", transition: "border-color 0.2s ease" },
-      "&:hover fieldset": { borderColor: t.accent },
-      "&.Mui-focused": { boxShadow: `0 0 0 4px ${t.accentWash}` },
-      "&.Mui-focused fieldset": { borderColor: t.accent, borderWidth: "2px" },
-      "&.Mui-error fieldset": { borderColor: t.danger },
-      "&.Mui-error.Mui-focused": { boxShadow: `0 0 0 4px ${t.dangerWash}` },
+      fontSize: "0.98rem",
+      minHeight: { xs: 52, sm: 56 },
+      transition: "box-shadow 0.2s ease, border-color 0.2s ease",
+      "& fieldset": { borderColor: BRAND.border, borderWidth: "1.5px" },
+      "&:hover fieldset": { borderColor: "rgba(241, 90, 34, 0.45)" },
+      "&.Mui-focused": { boxShadow: `0 0 0 4px ${BRAND.accentWash}` },
+      "&.Mui-focused fieldset": { borderColor: BRAND.gold, borderWidth: "2px" },
+      "&.Mui-error fieldset": { borderColor: "#b42318" },
+      "&.Mui-error.Mui-focused": { boxShadow: "0 0 0 4px rgba(180, 35, 24, 0.08)" },
+      [SHORT]: { minHeight: 48, fontSize: "0.94rem" },
+      [TINY]: { minHeight: 44, fontSize: "0.9rem" },
     },
     "& .MuiInputBase-input": {
-      py: "15px",
+      py: { xs: "14px", sm: "16px" },
       pl: `${ICON_GUTTER}px`,
       fontWeight: 500,
-      color: t.ink,
-      letterSpacing: "0.01em",
+      color: BRAND.ink,
+      [SHORT]: { py: "12px" },
+      [TINY]: { py: "10px" },
       "&:-webkit-autofill": {
-        WebkitBoxShadow: `0 0 0 100px ${t.paper} inset`,
-        WebkitTextFillColor: t.ink,
-        caretColor: t.ink,
+        WebkitBoxShadow: `0 0 0 100px ${BRAND.white} inset`,
+        WebkitTextFillColor: BRAND.ink,
+        caretColor: BRAND.ink,
         borderRadius: "inherit",
       },
     },
     "& .MuiInputLabel-root": {
       fontFamily: fontBody,
       fontSize: "0.95rem",
-      color: t.inkSoft,
+      color: BRAND.inkSoft,
       fontWeight: 500,
-      transition: "transform 180ms cubic-bezier(0.2, 0, 0, 1), color 180ms ease",
-      "&.MuiInputLabel-outlined:not(.MuiInputLabel-shrink)": { transform: `translate(${ICON_GUTTER}px, 15px) scale(1)` },
+      "&.MuiInputLabel-outlined:not(.MuiInputLabel-shrink)": {
+        transform: {
+          xs: `translate(${ICON_GUTTER}px, 14px) scale(1)`,
+          sm: `translate(${ICON_GUTTER}px, 16px) scale(1)`,
+        },
+        [SHORT]: { transform: `translate(${ICON_GUTTER}px, 12px) scale(1)` },
+        [TINY]: { transform: `translate(${ICON_GUTTER}px, 10px) scale(1)` },
+      },
       "&.MuiInputLabel-shrink": { transform: "translate(14px, -9px) scale(0.75)" },
-      "&.Mui-focused": { color: t.accent, fontWeight: 600 },
-      "&.Mui-error": { color: t.danger },
+      "&.Mui-focused": { color: BRAND.gold, fontWeight: 600 },
+      "&.Mui-error": { color: "#b42318" },
     },
     "& .MuiFormHelperText-root": {
       fontFamily: fontBody,
       fontSize: "0.78rem",
       fontWeight: 500,
       mx: 0.5,
-      mt: 0.75,
+      mt: 0.65,
       display: "flex",
       alignItems: "center",
       gap: 0.5,
-      "&.Mui-error": { color: t.danger },
+      [TINY]: { mt: 0.35, fontSize: "0.72rem" },
+      "&.Mui-error": { color: "#b42318" },
     },
   };
 }
 
-function IconField({ t, icon, error, hint, endAdornment, inputRef, ...props }) {
+function IconField({ icon, error, hint, endAdornment, inputRef, ...props }) {
   return (
-    <Box sx={{ position: "relative", "&:focus-within .login-field-icon": { color: error ? t.danger : t.accent } }}>
+    <Box sx={{ position: "relative", "&:focus-within .login-field-icon": { color: error ? "#b42318" : BRAND.gold } }}>
       <Box
         className="login-field-icon"
         aria-hidden
         sx={{
           position: "absolute",
           left: 15,
-          top: 16,
+          top: { xs: 15, sm: 17 },
           zIndex: 1,
           display: "flex",
-          color: error ? t.danger : t.inkMute,
+          color: error ? "#b42318" : BRAND.inkSoft,
           pointerEvents: "none",
           transition: "color 0.2s",
-          "& svg": { fontSize: 21 },
+          "& svg": { fontSize: { xs: 20, sm: 22 } },
+          [SHORT]: { top: 13 },
+          [TINY]: { top: 11, "& svg": { fontSize: 18 } },
         }}
       >
         {icon}
@@ -219,97 +174,21 @@ function IconField({ t, icon, error, hint, endAdornment, inputRef, ...props }) {
           )
         }
         slotProps={{ input: endAdornment ? { endAdornment } : undefined }}
-        sx={fieldSx(t)}
-      />
-    </Box>
-  );
-}
-
-/** Full-bleed campus slideshow — the visual plane of the whole page. */
-function HeroBackdrop({ activeSlide }) {
-  return (
-    <Box
-      aria-hidden
-      sx={{
-        position: "absolute",
-        inset: 0,
-        zIndex: 0,
-        overflow: "hidden",
-        bgcolor: BRAND.navyDeep,
-      }}
-    >
-      {HERO_IMAGES.map((img, index) => (
-        <Box
-          key={img.file}
-          component={motion.img}
-          src={heroImageSrc(img.file)}
-          alt=""
-          loading={index === 0 ? "eager" : "lazy"}
-          decoding="async"
-          animate={{
-            opacity: index === activeSlide ? 1 : 0,
-            scale: index === activeSlide ? 1.1 : 1.03,
-          }}
-          transition={{
-            opacity: { duration: SLIDE_CROSSFADE_MS / 1000, ease: "easeInOut" },
-            scale: { duration: SLIDE_INTERVAL_MS / 1000, ease: "linear" },
-          }}
-          sx={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            objectPosition: "center",
-            filter: "saturate(1.05) contrast(1.03) brightness(1.01)",
-          }}
-        />
-      ))}
-
-      {/* Lighter wash so campus life stays visible, while type and the panel stay readable. */}
-      <Box
-        sx={{
-          position: "absolute",
-          inset: 0,
-          pointerEvents: "none",
-          background: `
-            linear-gradient(108deg, rgba(10, 18, 42, 0.72) 0%, rgba(10, 18, 42, 0.42) 42%, rgba(10, 18, 42, 0.18) 68%, rgba(10, 18, 42, 0.4) 100%),
-            linear-gradient(180deg, rgba(10, 18, 42, 0.28) 0%, transparent 32%, transparent 62%, rgba(10, 18, 42, 0.5) 100%)
-          `,
-        }}
-      />
-
-      {/* Warm gold + sky wash — makes the campus feel inviting rather than clinical */}
-      <Box
-        sx={{
-          position: "absolute",
-          inset: 0,
-          pointerEvents: "none",
-          background: `
-            radial-gradient(ellipse 70% 55% at 18% 88%, rgba(200, 168, 64, 0.28) 0%, transparent 65%),
-            radial-gradient(ellipse 50% 40% at 88% 12%, rgba(27, 94, 168, 0.22) 0%, transparent 60%)
-          `,
-        }}
+        sx={fieldSx()}
       />
     </Box>
   );
 }
 
 export default function LoginPage() {
-  const theme = useTheme();
   const navigate = useNavigate();
-  const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
   const formControls = useAnimationControls();
 
   const rfEmail = useRef();
   const rfPassword = useRef();
   const rsEmail = useRef();
 
-  const [themeMode, setThemeMode] = useState(getStoredThemeMode);
-  const t = themeMode === "dark" ? DARK : LIGHT;
   const [rememberedEmail] = useState(readLastEmail);
-  const [now] = useState(() => new Date());
-
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -317,7 +196,6 @@ export default function LoginPage() {
   const [formError, setFormError] = useState("");
   const [capsOn, setCapsOn] = useState(false);
   const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
-  const [activeSlide, setActiveSlide] = useState(0);
 
   const [openResetDialog, setOpenResetDialog] = useState(false);
   const [resetPrefill, setResetPrefill] = useState("");
@@ -326,14 +204,21 @@ export default function LoginPage() {
   const [resetSentTo, setResetSentTo] = useState("");
 
   useEffect(() => {
-    const id = setTimeout(() => setActiveSlide((i) => (i + 1) % HERO_IMAGES.length), SLIDE_INTERVAL_MS);
-    return () => clearTimeout(id);
-  }, [activeSlide]);
-
-  useEffect(() => {
-    const id = setTimeout(() => (rememberedEmail ? rfPassword : rfEmail).current?.focus(), 520);
+    const id = setTimeout(() => (rememberedEmail ? rfPassword : rfEmail).current?.focus(), 420);
     return () => clearTimeout(id);
   }, [rememberedEmail]);
+
+  useEffect(() => {
+    const html = document.documentElement;
+    const { overflow: prevHtmlOverflow } = html.style;
+    const { overflow: prevBodyOverflow } = document.body.style;
+    html.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    return () => {
+      html.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, []);
 
   useEffect(() => {
     const up = () => setOnline(true);
@@ -351,12 +236,6 @@ export default function LoginPage() {
     const id = setTimeout(() => rsEmail.current?.focus(), 150);
     return () => clearTimeout(id);
   }, [openResetDialog]);
-
-  const toggleTheme = () => {
-    const next = themeMode === "dark" ? "light" : "dark";
-    setThemeMode(next);
-    applyThemeMode(next);
-  };
 
   const clearError = (field) => {
     if (errors[field]) setErrors((e) => ({ ...e, [field]: "" }));
@@ -395,15 +274,17 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      const response = await fetch("/api/users/login", {
+      const response = await fetch("/api/auth/login", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ email, password, portal: "admin" }),
+        body: JSON.stringify({ email, password }),
       });
       const data = await response.json().catch(() => ({}));
+      const authed = data.user || data.data?.user;
+      const token = data.token || data.data?.token;
 
-      if (!response.ok || !(data.success && data.data?.user && data.data?.token)) {
+      if (!response.ok || !(data.success && authed && token)) {
         fail(
           data.message ||
             data.error ||
@@ -412,12 +293,11 @@ export default function LoginPage() {
         rfPassword.current?.select();
         return;
       }
-      const authed = data.data.user;
-      if (ADMIN_PORTAL_LOGIN_BLOCKED_ROLES.includes(authed.role)) {
-        fail("This portal is for school admin and staff. Students should sign in on the student portal.");
+      if (authed.role !== "admin" || ADMIN_PORTAL_LOGIN_BLOCKED_ROLES.includes(authed.role)) {
+        fail("This portal is for LODIT admin and operations staff.");
         return;
       }
-      savePortalSession(authed, data.data.token);
+      savePortalSession(authed, token);
       try {
         const { armAdminIdleTimer } = await import("../auth/sessionSecurity");
         armAdminIdleTimer();
@@ -486,26 +366,26 @@ export default function LoginPage() {
     }
   };
 
-  const goldBtnSx = {
+  const primaryBtnSx = {
     fontFamily: fontBody,
     background: `linear-gradient(135deg, ${BRAND.gold} 0%, ${BRAND.goldMuted} 100%)`,
-    color: BRAND.navyDeep,
-    fontWeight: 700,
-    fontSize: "0.95rem",
+    color: BRAND.white,
+    fontWeight: 800,
+    fontSize: "1rem",
     letterSpacing: "0.01em",
     borderRadius: "14px",
     textTransform: "none",
-    boxShadow: "0 12px 30px -10px rgba(160, 128, 40, 0.55)",
-    transition: "box-shadow 0.25s ease, transform 0.2s ease, background 0.3s ease",
+    boxShadow: "0 14px 32px -10px rgba(241, 90, 34, 0.5)",
+    transition: "box-shadow 0.25s ease, transform 0.2s ease",
     "&:hover": {
       background: `linear-gradient(135deg, ${BRAND.goldMuted} 0%, ${BRAND.gold} 100%)`,
-      boxShadow: "0 16px 36px -10px rgba(160, 128, 40, 0.6)",
+      boxShadow: "0 18px 40px -10px rgba(241, 90, 34, 0.58)",
       transform: "translateY(-1px)",
     },
-    "&:focus-visible": { outline: `3px solid ${t.accent}`, outlineOffset: 2 },
+    "&:focus-visible": { outline: `3px solid ${BRAND.goldMuted}`, outlineOffset: 2 },
     "&.Mui-disabled": {
       background: `linear-gradient(135deg, ${BRAND.gold} 0%, ${BRAND.goldMuted} 100%)`,
-      color: BRAND.navyDeep,
+      color: BRAND.white,
       opacity: 0.75,
       transform: "none",
     },
@@ -526,17 +406,15 @@ export default function LoginPage() {
     border: "none",
     background: "none",
     cursor: "pointer",
-    color: t.accent,
-    fontWeight: 600,
+    color: BRAND.navy,
+    fontWeight: 700,
     px: 0.75,
     py: 0.4,
     borderRadius: "8px",
     transition: "background-color 0.2s, color 0.2s",
-    "&:hover": { bgcolor: t.accentWash, color: t.accentStrong },
-    "&:focus-visible": { outline: `2px solid ${t.accent}`, outlineOffset: 1 },
+    "&:hover": { bgcolor: BRAND.accentWash, color: BRAND.gold },
+    "&:focus-visible": { outline: `2px solid ${BRAND.gold}`, outlineOffset: 1 },
   };
-
-  const dateLine = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" }).format(now);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -549,529 +427,579 @@ export default function LoginPage() {
           overflow: "hidden",
           fontFamily: fontBody,
           bgcolor: BRAND.navyDeep,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          boxSizing: "border-box",
+          px: { xs: 2, sm: 3.5 },
+          py: { xs: 2.5, sm: 3.5 },
+          [SHORT]: { py: 2, px: 2 },
+          [TINY]: { py: 1.5, px: 1.5 },
         }}
       >
-        <HeroBackdrop activeSlide={activeSlide} />
-
-        {/* Top chrome */}
+        {/* Full-bleed video background */}
         <Box
+          aria-hidden
           sx={{
             position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            zIndex: 3,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            px: { xs: 2, md: 4 },
-            py: { xs: 1.75, md: 2.25 },
-            pointerEvents: "none",
-            "& > *": { pointerEvents: "auto" },
+            inset: 0,
+            zIndex: 0,
+            overflow: "hidden",
           }}
         >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
-            <Box
-              component="img"
-              src="/images/logo.png"
-              alt=""
-              sx={{
-                width: { xs: 40, md: 46 },
-                height: { xs: 40, md: 46 },
-                borderRadius: "50%",
-                objectFit: "cover",
-                flexShrink: 0,
-                boxShadow: t.logoShadow,
-                bgcolor: "#fff",
-              }}
-            />
-            <Box sx={{ display: { xs: "none", sm: "block" }, minWidth: 0 }}>
-              <Typography
-                sx={{
-                  fontFamily: fontBody,
-                  fontSize: "0.72rem",
-                  fontWeight: 700,
-                  letterSpacing: "0.12em",
-                  textTransform: "uppercase",
-                  color: "rgba(255,255,255,0.88)",
-                  lineHeight: 1.2,
-                }}
-              >
-                Admin portal
-              </Typography>
-              <Typography
-                sx={{
-                  fontFamily: fontBody,
-                  fontSize: "0.7rem",
-                  fontWeight: 500,
-                  color: "rgba(255,255,255,0.55)",
-                  mt: 0.35,
-                  letterSpacing: "0.01em",
-                }}
-              >
-                Kendu Adventist School
-              </Typography>
-            </Box>
-          </Box>
-
-          <Tooltip title={themeMode === "dark" ? "Light mode" : "Dark mode"}>
-            <IconButton
-              onClick={toggleTheme}
-              aria-label={themeMode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              sx={{
-                width: 42,
-                height: 42,
-                borderRadius: "12px",
-                color: "rgba(255,255,255,0.85)",
-                border: "1px solid rgba(255,255,255,0.22)",
-                bgcolor: "rgba(255,255,255,0.08)",
-                backdropFilter: "blur(10px)",
-                "&:hover": { color: "#fff", bgcolor: "rgba(255,255,255,0.16)", borderColor: "rgba(255,255,255,0.4)" },
-              }}
-            >
-              {themeMode === "dark" ? <LightModeRounded sx={{ fontSize: 20 }} /> : <DarkModeRounded sx={{ fontSize: 20 }} />}
-            </IconButton>
-          </Tooltip>
+          <Box
+            component="video"
+            src={HERO_VIDEO_SRC}
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            sx={{
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              objectPosition: "center",
+              display: "block",
+              border: 0,
+              pointerEvents: "none",
+            }}
+          />
+          <Box
+            sx={{
+              position: "absolute",
+              inset: 0,
+              background: `
+                linear-gradient(125deg, rgba(6, 20, 40, 0.58) 0%, rgba(6, 20, 40, 0.3) 45%, rgba(6, 20, 40, 0.48) 100%),
+                radial-gradient(ellipse 65% 55% at 50% 45%, transparent 15%, rgba(6, 20, 40, 0.4) 100%)
+              `,
+            }}
+          />
         </Box>
 
-        {/* Main composition: brand + sign-in */}
+        {/* Floating login card */}
         <Box
+          component={motion.div}
+          initial={{ opacity: 0, y: 24, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
           sx={{
             position: "relative",
             zIndex: 2,
-            height: "100%",
-            display: "grid",
-            gridTemplateColumns: isDesktop ? "minmax(0, 1.15fr) minmax(340px, 440px)" : "1fr",
-            alignItems: isDesktop ? "center" : "stretch",
-            gap: { xs: 0, md: 4 },
-            px: { xs: 2, sm: 3, md: 5, lg: 7 },
-            py: { xs: 9, md: 4 },
-            pb: { xs: 5, md: 4 },
-            overflow: "auto",
+            width: "100%",
+            maxWidth: { xs: 400, sm: 440 },
+            maxHeight: "100%",
+            minHeight: 0,
+            flex: "0 1 auto",
+            alignSelf: "center",
+            display: "flex",
+            flexDirection: "column",
+            boxSizing: "border-box",
+            px: { xs: 2.75, sm: 3.75 },
+            pt: { xs: 3, sm: 3.75 },
+            pb: { xs: 3, sm: 3.75 },
+            borderRadius: { xs: "24px", sm: "28px" },
+            bgcolor: "rgba(255, 255, 255, 0.94)",
+            border: "1px solid rgba(255, 255, 255, 0.7)",
+            boxShadow: `
+              0 40px 90px -28px rgba(6, 20, 40, 0.6),
+              0 0 0 1px rgba(255,255,255,0.4) inset
+            `,
+            backdropFilter: "blur(24px) saturate(1.25)",
+            WebkitBackdropFilter: "blur(24px) saturate(1.25)",
+            overflow: "hidden",
+            "&::before": {
+              content: '""',
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 4,
+              background: `linear-gradient(90deg, ${BRAND.navy} 0%, ${BRAND.gold} 55%, ${BRAND.goldMuted} 100%)`,
+            },
+            [SHORT]: { px: 2.5, pt: 2.5, pb: 2.5, borderRadius: "22px" },
+            [TINY]: { px: 2.25, pt: 2, pb: 2, borderRadius: "20px" },
           }}
         >
-          {/* Brand column — hero-level identity */}
           <Box
-            component={motion.div}
-            initial={{ opacity: 0, y: 28 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
             sx={{
-              display: isDesktop ? "flex" : "none",
+              mb: { xs: 2.25, sm: 2.75 },
+              flexShrink: 0,
+              display: "flex",
               flexDirection: "column",
-              justifyContent: "center",
-              pr: { md: 2, lg: 6 },
-              minWidth: 0,
-              color: "#fff",
+              alignItems: "center",
+              gap: 0.75,
+              [SHORT]: { mb: 1.75, gap: 0.5 },
+              [TINY]: { mb: 1.25 },
             }}
           >
             <Box
-              component={motion.div}
-              initial={{ scaleX: 0 }}
-              animate={{ scaleX: 1 }}
-              transition={{ delay: 0.35, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+              component="img"
+              src={LOGO_SRC}
+              alt="LODIT"
               sx={{
-                width: 64,
-                height: 3,
-                borderRadius: 2,
-                background: `linear-gradient(90deg, ${BRAND.gold} 0%, ${BRAND.goldSoft} 100%)`,
-                mb: 3,
-                transformOrigin: "left",
-                boxShadow: "0 0 24px rgba(200,168,64,0.45)",
+                height: { xs: 52, sm: 64 },
+                width: "auto",
+                maxWidth: { xs: 180, sm: 220 },
+                objectFit: "contain",
+                display: "block",
+                [SHORT]: { height: 46, maxWidth: 165 },
+                [TINY]: { height: 40, maxWidth: 145 },
               }}
             />
             <Typography
-              component="p"
-              sx={{
-                fontFamily: fontDisplay,
-                fontWeight: 800,
-                fontSize: "clamp(3.6rem, 7.5vw, 5.8rem)",
-                letterSpacing: "-0.045em",
-                lineHeight: 0.9,
-                color: "#fff",
-                textShadow: "0 18px 50px rgba(0,0,0,0.35)",
-                mb: 1.75,
-              }}
-            >
-              {BRAND.mark}
-            </Typography>
-            <Typography
-              sx={{
-                fontFamily: fontDisplay,
-                fontWeight: 600,
-                fontSize: "clamp(1.2rem, 2.1vw, 1.65rem)",
-                letterSpacing: "-0.02em",
-                lineHeight: 1.25,
-                color: "rgba(255,255,255,0.95)",
-                maxWidth: 480,
-                mb: 2.25,
-              }}
-            >
-              {BRAND.name}
-            </Typography>
-            {/* Fixed slot so longer captions never nudge Kendu, the school name, or the motto. */}
-            <Box
-              sx={{
-                position: "relative",
-                maxWidth: 420,
-                height: "3.5em",
-                mb: 3,
-                fontFamily: fontBody,
-                fontSize: "1.12rem",
-                lineHeight: 1.55,
-              }}
-            >
-              <AnimatePresence mode="wait" initial={false}>
-                <Typography
-                  key={activeSlide}
-                  component={motion.p}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.4 }}
-                  aria-live="polite"
-                  sx={{
-                    position: "absolute",
-                    inset: 0,
-                    m: 0,
-                    fontFamily: fontBody,
-                    fontSize: "inherit",
-                    fontWeight: 500,
-                    lineHeight: "inherit",
-                    color: "rgba(255,255,255,0.78)",
-                  }}
-                >
-                  {HERO_IMAGES[activeSlide].caption}
-                </Typography>
-              </AnimatePresence>
-            </Box>
-            <Typography
               sx={{
                 fontFamily: fontBody,
-                fontSize: "0.78rem",
+                fontSize: "0.68rem",
                 fontWeight: 600,
-                letterSpacing: "0.08em",
-                textTransform: "uppercase",
-                color: BRAND.goldSoft,
+                letterSpacing: "0.04em",
+                color: BRAND.inkSoft,
+                textAlign: "center",
+                [TINY]: { display: "none" },
               }}
             >
-              Faith · Service · Excellence
+              {BRAND.tagline}
             </Typography>
           </Box>
 
-          {/* Sign-in panel — the interaction surface */}
           <Box
-            component={motion.div}
-            initial={{ opacity: 0, y: 36, scale: 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ delay: 0.18, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
             sx={{
+              minHeight: 0,
               width: "100%",
-              maxWidth: 440,
-              mx: isDesktop ? 0 : "auto",
-              my: isDesktop ? 0 : "auto",
-              alignSelf: isDesktop ? "center" : "auto",
-              borderRadius: { xs: "24px", md: "28px" },
-              bgcolor: t.panel,
-              border: `1px solid ${t.panelBorder}`,
-              boxShadow: t.panelShadow,
-              backdropFilter: "blur(24px) saturate(1.25)",
-              WebkitBackdropFilter: "blur(24px) saturate(1.25)",
-              overflow: "hidden",
-              transition: "background-color 0.3s ease, border-color 0.3s ease",
-              position: "relative",
-              "&::before": {
-                content: '""',
-                position: "absolute",
-                top: 0,
-                left: 0,
-                right: 0,
-                height: 3,
-                background: `linear-gradient(90deg, ${BRAND.gold} 0%, ${BRAND.green} 55%, ${BRAND.goldMuted} 100%)`,
-              },
+              flex: "1 1 auto",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
             }}
           >
-            <Box sx={{ px: { xs: 2.5, sm: 3.4 }, pt: { xs: 3.25, sm: 3.75 }, pb: { xs: 2.75, sm: 3.25 } }}>
-              {/* Mobile brand mark inside the panel */}
-              {!isDesktop ? (
-                <Box sx={{ mb: 2.75, display: "flex", alignItems: "center", gap: 1.5 }}>
-                  <Box
-                    component="img"
-                    src="/images/logo.png"
-                    alt=""
-                    sx={{ width: 44, height: 44, borderRadius: "50%", objectFit: "cover", boxShadow: t.logoShadow, bgcolor: "#fff" }}
-                  />
-                  <Box>
-                    <Typography
-                      sx={{
-                        fontFamily: fontDisplay,
-                        fontWeight: 800,
-                        fontSize: "1.65rem",
-                        letterSpacing: "-0.04em",
-                        color: t.ink,
-                        lineHeight: 1,
-                        mb: 0.35,
-                      }}
-                    >
-                      {BRAND.mark}
-                    </Typography>
-                    <Typography sx={{ fontFamily: fontBody, fontSize: "0.74rem", fontWeight: 600, color: t.inkSoft, lineHeight: 1.3 }}>
-                      {BRAND.shortName}
-                    </Typography>
-                  </Box>
-                </Box>
-              ) : null}
+            <Typography
+              sx={{
+                fontFamily: fontBody,
+                fontSize: "0.7rem",
+                fontWeight: 800,
+                letterSpacing: "0.14em",
+                textTransform: "uppercase",
+                color: BRAND.gold,
+                mb: 1,
+                textAlign: "center",
+                [TINY]: { mb: 0.5, fontSize: "0.64rem" },
+              }}
+            >
+              Admin portal
+            </Typography>
 
-              <Typography
-                sx={{
-                  fontFamily: fontBody,
-                  fontSize: "0.72rem",
-                  fontWeight: 700,
-                  letterSpacing: "0.1em",
-                  textTransform: "uppercase",
-                  color: t.inkMute,
-                  mb: 0.85,
-                }}
-              >
-                {dateLine}
-              </Typography>
-              <Typography
-                component="h1"
-                sx={{
-                  fontFamily: fontDisplay,
-                  fontSize: "clamp(1.7rem, 3vw, 2.1rem)",
-                  fontWeight: 700,
-                  color: t.ink,
-                  letterSpacing: "-0.03em",
-                  lineHeight: 1.12,
-                  mb: 0.9,
-                }}
-              >
-                {greeting(now)}
-              </Typography>
-              <Typography sx={{ fontFamily: fontBody, color: t.inkSoft, fontSize: "0.94rem", fontWeight: 500, lineHeight: 1.55, mb: 3.1, maxWidth: 360 }}>
-                {rememberedEmail
-                  ? "Welcome back to campus. Enter your password to continue."
-                  : "Welcome. Sign in to support teaching, care, and campus life at KASMS."}
-              </Typography>
+            <Typography
+              component="h1"
+              sx={{
+                fontFamily: fontBody,
+                fontWeight: 800,
+                fontSize: { xs: "1.75rem", sm: "2.05rem" },
+                letterSpacing: "-0.035em",
+                lineHeight: 1.12,
+                color: BRAND.navy,
+                mb: { xs: 0.85, sm: 1 },
+                textAlign: "center",
+                [SHORT]: { fontSize: "1.55rem", mb: 0.65 },
+                [TINY]: { fontSize: "1.35rem", mb: 0.45 },
+              }}
+            >
+              Welcome back
+            </Typography>
 
-              <Box
-                component={motion.form}
-                animate={formControls}
-                noValidate
-                onSubmit={login}
-                sx={{ display: "flex", flexDirection: "column", gap: 2.1 }}
-              >
+            <Typography
+              sx={{
+                fontFamily: fontBody,
+                color: BRAND.inkMuted,
+                fontSize: { xs: "0.9rem", sm: "0.95rem" },
+                lineHeight: 1.5,
+                mb: { xs: 2.5, sm: 3 },
+                textAlign: "center",
+                px: { xs: 0.5, sm: 1 },
+                [SHORT]: { fontSize: "0.85rem", mb: 2, lineHeight: 1.4 },
+                [TINY]: { display: "none" },
+              }}
+            >
+              {rememberedEmail
+                ? "Sign in to manage logistics operations, fleets, and deliveries."
+                : "Sign in to manage operations, fleets, and your LODIT team."}
+            </Typography>
+
+            <Box
+              component={motion.form}
+              animate={formControls}
+              noValidate
+              onSubmit={login}
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                gap: { xs: 1.75, sm: 2 },
+                [SHORT]: { gap: 1.4 },
+                [TINY]: { gap: 1.15 },
+              }}
+            >
+              <IconField
+                inputRef={rfEmail}
+                type="email"
+                name="email"
+                label="Email address"
+                autoComplete="username"
+                defaultValue={rememberedEmail}
+                icon={<EmailIcon />}
+                error={errors.email}
+                onChange={() => clearError("email")}
+                onKeyDown={onEmailKeyDown}
+              />
+
+              <Box>
                 <IconField
-                  t={t}
-                  inputRef={rfEmail}
-                  type="email"
-                  name="email"
-                  label="Email address"
-                  autoComplete="username"
-                  defaultValue={rememberedEmail}
-                  icon={<EmailIcon />}
-                  error={errors.email}
-                  onChange={() => clearError("email")}
-                  onKeyDown={onEmailKeyDown}
-                />
-
-                <Box>
-                  <IconField
-                    t={t}
-                    inputRef={rfPassword}
-                    type={showPassword ? "text" : "password"}
-                    name="password"
-                    label="Password"
-                    autoComplete="current-password"
-                    icon={<Lock />}
-                    error={errors.password}
-                    hint={
-                      capsOn ? (
-                        <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, color: t.warn, fontWeight: 700 }}>
-                          <KeyboardCapslock sx={{ fontSize: 16 }} />
-                          Caps Lock is on
-                        </Box>
-                      ) : null
-                    }
-                    onChange={() => clearError("password")}
-                    onKeyDown={trackCaps}
-                    onKeyUp={trackCaps}
-                    onBlur={() => setCapsOn(false)}
-                    endAdornment={
-                      <InputAdornment position="end">
-                        <IconButton
-                          onClick={() => setShowPassword((v) => !v)}
-                          edge="end"
-                          size="small"
-                          aria-label={showPassword ? "Hide password" : "Show password"}
-                          sx={{ color: t.inkMute, mr: 0.25, "&:hover": { color: t.accent, bgcolor: t.accentWash } }}
-                        >
-                          {showPassword ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}
-                        </IconButton>
-                      </InputAdornment>
-                    }
-                  />
-                  <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 0.75 }}>
-                    <Typography component="button" type="button" onClick={openReset} sx={linkBtnSx}>
-                      Forgot password?
-                    </Typography>
-                  </Box>
-                </Box>
-
-                <Button
-                  type="submit"
-                  fullWidth
-                  variant="contained"
-                  disabled={loading || success}
-                  endIcon={
-                    success ? (
-                      <CheckRounded sx={{ fontSize: 20 }} />
-                    ) : loading ? (
-                      <CircularProgress size={18} color="inherit" />
-                    ) : (
-                      <ArrowForward sx={{ fontSize: 20 }} />
-                    )
+                  inputRef={rfPassword}
+                  type={showPassword ? "text" : "password"}
+                  name="password"
+                  label="Password"
+                  autoComplete="current-password"
+                  icon={<Lock />}
+                  error={errors.password}
+                  hint={
+                    capsOn ? (
+                      <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, color: "#b45309", fontWeight: 700 }}>
+                        <KeyboardCapslock sx={{ fontSize: 16 }} />
+                        Caps Lock is on
+                      </Box>
+                    ) : null
                   }
-                  sx={{ ...goldBtnSx, ...(success ? successBtnSx : null), py: 1.7 }}
-                >
-                  {success ? "Signed in" : loading ? "Signing in…" : "Sign in"}
-                </Button>
+                  onChange={() => clearError("password")}
+                  onKeyDown={trackCaps}
+                  onKeyUp={trackCaps}
+                  onBlur={() => setCapsOn(false)}
+                  endAdornment={
+                    <InputAdornment position="end">
+                      <IconButton
+                        onClick={() => setShowPassword((v) => !v)}
+                        edge="end"
+                        size="small"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        sx={{ color: BRAND.inkSoft, mr: 0.25, "&:hover": { color: BRAND.gold, bgcolor: BRAND.accentWash } }}
+                      >
+                        {showPassword ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}
+                      </IconButton>
+                    </InputAdornment>
+                  }
+                />
+                <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 0.85 }}>
+                  <Typography component="button" type="button" onClick={openReset} sx={linkBtnSx}>
+                    Forgot password?
+                  </Typography>
+                </Box>
               </Box>
 
-              <Typography
+              <Button
+                type="submit"
+                fullWidth
+                variant="contained"
+                disabled={loading || success}
+                endIcon={
+                  success ? (
+                    <CheckRounded sx={{ fontSize: 20 }} />
+                  ) : loading ? (
+                    <CircularProgress size={18} color="inherit" />
+                  ) : (
+                    <ArrowForward sx={{ fontSize: 20 }} />
+                  )
+                }
                 sx={{
-                  mt: 2.75,
-                  fontFamily: fontBody,
-                  fontSize: "0.74rem",
-                  color: t.inkMute,
-                  fontWeight: 500,
-                  letterSpacing: "0.02em",
-                  textAlign: "center",
-                  lineHeight: 1.45,
+                  ...primaryBtnSx,
+                  ...(success ? successBtnSx : null),
+                  py: { xs: 1.55, sm: 1.7 },
+                  mt: 0.5,
+                  [SHORT]: { py: 1.35, mt: 0.25 },
+                  [TINY]: { py: 1.15 },
                 }}
               >
-                © {now.getFullYear()} {BRAND.name}
-              </Typography>
+                {success ? "Signed in" : loading ? "Signing in…" : "Sign in"}
+              </Button>
             </Box>
           </Box>
         </Box>
 
-        {/* Reset dialog */}
+        {/* Reset dialog — same UI / color setup as the login card */}
         <Dialog
           open={openResetDialog}
           onClose={closeReset}
           maxWidth="xs"
           fullWidth
           slotProps={{
-            backdrop: { sx: { bgcolor: "rgba(8, 12, 28, 0.55)", backdropFilter: "blur(8px)" } },
+            backdrop: {
+              sx: {
+                bgcolor: "rgba(6, 20, 40, 0.55)",
+                backdropFilter: "blur(10px)",
+                WebkitBackdropFilter: "blur(10px)",
+              },
+            },
             paper: {
               component: motion.div,
-              initial: { opacity: 0, scale: 0.97, y: 14 },
+              className: "lodit-login-reset-dialog",
+              initial: { opacity: 0, scale: 0.96, y: 18 },
               animate: { opacity: 1, scale: 1, y: 0 },
-              transition: { duration: 0.3, ease: [0.22, 1, 0.36, 1] },
+              transition: { duration: 0.32, ease: [0.22, 1, 0.36, 1] },
               sx: {
-                borderRadius: "22px",
+                position: "relative",
+                borderRadius: { xs: "24px", sm: "28px" },
                 overflow: "hidden",
-                bgcolor: t.paper,
-                backgroundImage: "none",
-                border: themeMode === "dark" ? `1px solid ${t.border}` : "none",
-                boxShadow: "0 32px 72px -16px rgba(8, 12, 28, 0.55)",
+                /* Force light card — dark theme CSS otherwise paints MuiPaper black */
+                bgcolor: `${BRAND.white} !important`,
+                backgroundColor: `${BRAND.white} !important`,
+                backgroundImage: "none !important",
+                color: `${BRAND.navy} !important`,
+                border: "1px solid rgba(11, 31, 58, 0.08)",
+                boxShadow: `
+                  0 40px 90px -28px rgba(6, 20, 40, 0.6),
+                  0 0 0 1px rgba(255,255,255,0.4) inset
+                `,
                 m: 2,
+                maxWidth: { xs: 400, sm: 440 },
+                "&::before": {
+                  content: '""',
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: 4,
+                  background: `linear-gradient(90deg, ${BRAND.navy} 0%, ${BRAND.gold} 55%, ${BRAND.goldMuted} 100%)`,
+                },
               },
             },
           }}
         >
-          <Box sx={{ position: "relative", px: 3, pt: 3, pb: 0.5 }}>
-            <IconButton
-              onClick={closeReset}
-              disabled={resetLoading}
-              aria-label="Close"
-              sx={{ position: "absolute", top: 12, right: 12, color: t.inkMute, "&:hover": { bgcolor: t.accentWash, color: t.accent } }}
-            >
-              <Close fontSize="small" />
-            </IconButton>
+          <IconButton
+            onClick={closeReset}
+            disabled={resetLoading}
+            aria-label="Close"
+            sx={{
+              position: "absolute",
+              top: 12,
+              right: 12,
+              zIndex: 2,
+              width: 36,
+              height: 36,
+              color: BRAND.inkSoft,
+              "&:hover": { bgcolor: BRAND.accentWash, color: BRAND.gold },
+            }}
+          >
+            <Close sx={{ fontSize: 18 }} />
+          </IconButton>
 
+          <DialogContent
+            sx={{
+              px: { xs: 2.75, sm: 3.75 },
+              pt: { xs: 3, sm: 3.5 },
+              pb: { xs: 3, sm: 3.5 },
+            }}
+          >
             <Box
               sx={{
-                width: 48,
-                height: 48,
-                borderRadius: "14px",
-                background: `linear-gradient(145deg, ${BRAND.gold} 0%, ${BRAND.green} 100%)`,
+                mb: { xs: 2.25, sm: 2.5 },
                 display: "flex",
+                flexDirection: "column",
                 alignItems: "center",
-                justifyContent: "center",
-                mb: 2,
+                gap: 0.75,
               }}
             >
-              {resetSentTo ? <MarkEmailRead sx={{ color: "white", fontSize: 22 }} /> : <Lock sx={{ color: "white", fontSize: 22 }} />}
+              <Box
+                component="img"
+                src={LOGO_SRC}
+                alt="LODIT"
+                sx={{
+                  height: { xs: 48, sm: 56 },
+                  width: "auto",
+                  maxWidth: { xs: 170, sm: 200 },
+                  objectFit: "contain",
+                  display: "block",
+                }}
+              />
+              <Typography
+                sx={{
+                  fontFamily: fontBody,
+                  fontSize: "0.68rem",
+                  fontWeight: 600,
+                  letterSpacing: "0.04em",
+                  color: BRAND.inkSoft,
+                  textAlign: "center",
+                }}
+              >
+                {BRAND.tagline}
+              </Typography>
             </Box>
 
-            <Typography sx={{ fontFamily: fontDisplay, fontWeight: 700, color: t.ink, fontSize: "1.35rem", letterSpacing: "-0.02em", lineHeight: 1.25, pr: 4 }}>
-              {resetSentTo ? "Check your inbox" : "Reset your password"}
-            </Typography>
-            <Typography sx={{ fontFamily: fontBody, color: t.inkSoft, fontSize: "0.9rem", lineHeight: 1.6, mt: 1 }}>
+            <AnimatePresence mode="wait" initial={false}>
               {resetSentTo ? (
-                <>
-                  We sent a reset link to <b style={{ color: t.ink }}>{resetSentTo}</b>. It may take a minute to arrive; check spam if you can&apos;t see it.
-                </>
-              ) : (
-                "Enter your registered email and we'll send a secure link to reset your password."
-              )}
-            </Typography>
-          </Box>
-
-          <DialogContent sx={{ px: 3, pt: 2.5, pb: 1 }}>
-            {resetSentTo ? (
-              <Box sx={{ pt: 1, pb: 2 }}>
-                <Button fullWidth variant="contained" onClick={closeReset} sx={{ ...goldBtnSx, py: 1.4 }}>
-                  Back to sign in
-                </Button>
-              </Box>
-            ) : (
-              <Box component="form" noValidate onSubmit={reset} sx={{ pt: 0.75 }}>
-                <IconField
-                  t={t}
-                  inputRef={rsEmail}
-                  type="email"
-                  label="Email address"
-                  autoComplete="email"
-                  defaultValue={resetPrefill}
-                  icon={<EmailIcon />}
-                  error={resetError}
-                  onChange={() => resetError && setResetError("")}
-                />
-                <Box sx={{ display: "flex", flexDirection: "column", gap: 1.1, pt: 3, pb: 2 }}>
-                  <Button
-                    type="submit"
-                    variant="contained"
-                    fullWidth
-                    disabled={resetLoading}
-                    startIcon={resetLoading ? <CircularProgress size={18} color="inherit" /> : <MarkEmailRead sx={{ fontSize: 20 }} />}
-                    sx={{ ...goldBtnSx, py: 1.4 }}
-                  >
-                    {resetLoading ? "Sending…" : "Send reset link"}
-                  </Button>
-                  <Button
-                    variant="text"
-                    onClick={closeReset}
-                    disabled={resetLoading}
-                    fullWidth
+                <Box
+                  key="sent"
+                  component={motion.div}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.28 }}
+                  sx={{ textAlign: "center" }}
+                >
+                  <Typography
                     sx={{
                       fontFamily: fontBody,
-                      borderRadius: "10px",
-                      textTransform: "none",
-                      color: t.inkSoft,
-                      fontWeight: 600,
-                      py: 1,
-                      "&:hover": { bgcolor: t.accentWash, color: t.ink },
+                      fontSize: "0.7rem",
+                      fontWeight: 800,
+                      letterSpacing: "0.14em",
+                      textTransform: "uppercase",
+                      color: BRAND.gold,
+                      mb: 1,
                     }}
+                  >
+                    Link sent
+                  </Typography>
+
+                  <Typography
+                    sx={{
+                      fontFamily: fontBody,
+                      fontWeight: 800,
+                      fontSize: { xs: "1.65rem", sm: "1.85rem" },
+                      letterSpacing: "-0.035em",
+                      lineHeight: 1.12,
+                      color: BRAND.navy,
+                      mb: 1,
+                    }}
+                  >
+                    Check your inbox
+                  </Typography>
+
+                  <Typography
+                    sx={{
+                      fontFamily: fontBody,
+                      color: BRAND.inkMuted,
+                      fontSize: "0.92rem",
+                      lineHeight: 1.5,
+                      mb: 2,
+                      px: 0.5,
+                    }}
+                  >
+                    We sent a secure reset link to{" "}
+                    <Box component="span" sx={{ fontWeight: 700, color: BRAND.navy, wordBreak: "break-all" }}>
+                      {resetSentTo}
+                    </Box>
+                    . It may take a minute — check spam if you don&apos;t see it.
+                  </Typography>
+
+                  <Button
+                    fullWidth
+                    variant="contained"
+                    onClick={closeReset}
+                    endIcon={<ArrowForward sx={{ fontSize: 20 }} />}
+                    sx={{ ...primaryBtnSx, py: { xs: 1.55, sm: 1.7 }, mt: 0.5 }}
                   >
                     Back to sign in
                   </Button>
                 </Box>
-              </Box>
-            )}
+              ) : (
+                <Box
+                  key="form"
+                  component={motion.div}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.28 }}
+                >
+                  <Typography
+                    sx={{
+                      fontFamily: fontBody,
+                      fontSize: "0.7rem",
+                      fontWeight: 800,
+                      letterSpacing: "0.14em",
+                      textTransform: "uppercase",
+                      color: BRAND.gold,
+                      mb: 1,
+                      textAlign: "center",
+                    }}
+                  >
+                    Admin portal
+                  </Typography>
+
+                  <Typography
+                    sx={{
+                      fontFamily: fontBody,
+                      fontWeight: 800,
+                      fontSize: { xs: "1.65rem", sm: "1.85rem" },
+                      letterSpacing: "-0.035em",
+                      lineHeight: 1.12,
+                      color: BRAND.navy,
+                      mb: 1,
+                      textAlign: "center",
+                    }}
+                  >
+                    Reset password
+                  </Typography>
+
+                  <Typography
+                    sx={{
+                      fontFamily: fontBody,
+                      color: BRAND.inkMuted,
+                      fontSize: "0.92rem",
+                      lineHeight: 1.5,
+                      mb: { xs: 2.5, sm: 2.75 },
+                      textAlign: "center",
+                      px: 0.5,
+                    }}
+                  >
+                    Enter your registered email and we&apos;ll send a secure link to create a new password.
+                  </Typography>
+
+                  <Box
+                    component="form"
+                    noValidate
+                    onSubmit={reset}
+                    sx={{ display: "flex", flexDirection: "column", gap: { xs: 1.75, sm: 2 } }}
+                  >
+                    <IconField
+                      inputRef={rsEmail}
+                      type="email"
+                      label="Email address"
+                      autoComplete="email"
+                      defaultValue={resetPrefill}
+                      icon={<EmailIcon />}
+                      error={resetError}
+                      onChange={() => resetError && setResetError("")}
+                    />
+
+                    <Button
+                      type="submit"
+                      variant="contained"
+                      fullWidth
+                      disabled={resetLoading}
+                      endIcon={
+                        resetLoading ? (
+                          <CircularProgress size={18} color="inherit" />
+                        ) : (
+                          <ArrowForward sx={{ fontSize: 20 }} />
+                        )
+                      }
+                      sx={{ ...primaryBtnSx, py: { xs: 1.55, sm: 1.7 }, mt: 0.5 }}
+                    >
+                      {resetLoading ? "Sending…" : "Send reset link"}
+                    </Button>
+
+                    <Box sx={{ display: "flex", justifyContent: "center", mt: 0.25 }}>
+                      <Typography
+                        component="button"
+                        type="button"
+                        onClick={closeReset}
+                        disabled={resetLoading}
+                        sx={linkBtnSx}
+                      >
+                        Back to sign in
+                      </Typography>
+                    </Box>
+                  </Box>
+                </Box>
+              )}
+            </AnimatePresence>
           </DialogContent>
         </Dialog>
 
@@ -1098,11 +1026,10 @@ export default function LoginPage() {
               boxShadow: "0 12px 32px -12px rgba(8, 16, 40, 0.45)",
             }}
           >
-            {!online
-              ? "You're offline. You can sign in once your connection is back."
-              : formError}
+            {!online ? "You're offline. You can sign in once your connection is back." : formError}
           </Alert>
         </Snackbar>
+
       </Box>
     </MotionConfig>
   );

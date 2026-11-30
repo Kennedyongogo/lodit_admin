@@ -28,6 +28,7 @@
 
 html {
   background-color: var(--kd-page-b);
+  height: 100%;
 }
 
 body {
@@ -39,6 +40,11 @@ body {
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
   background-color: var(--kd-page-b);
+  height: 100%;
+}
+
+#root {
+  min-height: 100%;
 }
 
 /* ── Dark mode adjustments for MUI internals and portals ─────────────── */
@@ -47,6 +53,27 @@ body {
 :root[data-theme="dark"] .MuiPaper-root {
   background-color: var(--kd-surface);
   color: var(--kd-text-primary);
+}
+
+/* Login reset dialog must stay light like the login card */
+.lodit-login-reset-dialog.MuiPaper-root,
+:root[data-theme="dark"] .lodit-login-reset-dialog.MuiPaper-root {
+  background-color: #ffffff !important;
+  background-image: none !important;
+  color: #0b1f3a !important;
+}
+
+:root[data-theme="dark"] .lodit-login-reset-dialog .MuiInputBase-root {
+  color: #0b1f3a !important;
+  background-color: #ffffff !important;
+}
+
+:root[data-theme="dark"] .lodit-login-reset-dialog .MuiFormLabel-root {
+  color: rgba(11, 31, 58, 0.55) !important;
+}
+
+:root[data-theme="dark"] .lodit-login-reset-dialog .MuiOutlinedInput-notchedOutline {
+  border-color: rgba(11, 31, 58, 0.16) !important;
 }
 
 /* Default outlined input borders are near-invisible on dark surfaces */

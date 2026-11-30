@@ -21,18 +21,18 @@ const leadershipPaths = [
 ];
 
 export const ROLE_HOME = {
-  admin: "/dashboard",
-  principal: "/dashboard",
-  deputy_principal: "/dashboard",
-  hod: "/dashboard",
-  academic_registrar: "/dashboard",
-  examinations: "/dashboard",
-  library: "/dashboard",
-  lecturer: "/dashboard",
-  secretary: "/dashboard",
-  dean: "/dashboard",
-  finance: "/dashboard",
-  catering: "/dashboard",
+  admin: "/home",
+  principal: "/home",
+  deputy_principal: "/home",
+  hod: "/home",
+  academic_registrar: "/home",
+  examinations: "/home",
+  library: "/home",
+  lecturer: "/home",
+  secretary: "/home",
+  dean: "/home",
+  finance: "/home",
+  catering: "/home",
 };
 
 /** Non-admin roles only see these entries in the sidebar. */
@@ -402,7 +402,7 @@ function isLibraryWritePath(pathname) {
 }
 
 export function homeForRole(role) {
-  return ROLE_HOME[role] || "/dashboard";
+  return ROLE_HOME[role] || "/home";
 }
 
 export function canOpenPath(role, pathname) {

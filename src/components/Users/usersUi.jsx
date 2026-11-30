@@ -44,7 +44,16 @@ export const fadeUp = {
   }),
 };
 
-export function UsersHero({ title, subtitle, actions, icon, leading, delay = 0 }) {
+export function UsersHero({
+  title,
+  subtitle,
+  actions,
+  icon,
+  leading,
+  delay = 0,
+  sx,
+  keepActionsInline = false,
+}) {
   return (
     <Box
       component={motion.div}
@@ -52,23 +61,27 @@ export function UsersHero({ title, subtitle, actions, icon, leading, delay = 0 }
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay }}
       sx={{
-        borderRadius: "22px",
-        p: { xs: 2.5, sm: 3 },
+        flexShrink: 0,
+        borderRadius: "16px",
+        p: { xs: 1.5, sm: 1.75 },
         background: `linear-gradient(135deg, ${primaryGreen} 0%, ${navy} 100%)`,
         color: "#fff",
         position: "relative",
         overflow: "hidden",
-        boxShadow: "0 20px 48px -16px rgba(27, 94, 168, 0.4)",
-        mb: 3,
+        boxShadow: "0 12px 28px -14px rgba(27, 94, 168, 0.4)",
+        mb: 1.5,
+        width: "100%",
+        boxSizing: "border-box",
+        ...sx,
       }}
     >
       <Box
         sx={{
           position: "absolute",
-          top: -48,
-          right: -24,
-          width: 200,
-          height: 200,
+          top: -40,
+          right: -20,
+          width: 140,
+          height: 140,
           borderRadius: "50%",
           bgcolor: "rgba(200,168,64,0.18)",
         }}
@@ -76,35 +89,36 @@ export function UsersHero({ title, subtitle, actions, icon, leading, delay = 0 }
       <Box
         sx={{
           position: "absolute",
-          bottom: -60,
+          bottom: -48,
           left: "30%",
-          width: 160,
-          height: 160,
+          width: 120,
+          height: 120,
           borderRadius: "50%",
           bgcolor: "rgba(255,255,255,0.06)",
         }}
       />
       <Stack
-        direction={{ xs: "column", lg: "row" }}
+        direction={keepActionsInline ? "row" : { xs: "column", sm: "row" }}
         justifyContent="space-between"
-        alignItems={{ xs: "stretch", lg: "center" }}
-        spacing={2}
+        alignItems={keepActionsInline ? "center" : { xs: "stretch", sm: "center" }}
+        spacing={1.5}
         sx={{ position: "relative", zIndex: 1 }}
       >
-        <Stack direction="row" spacing={1.5} alignItems="center" sx={{ minWidth: 0, flex: "1 1 auto" }}>
+        <Stack direction="row" spacing={1.25} alignItems="center" sx={{ minWidth: 0, flex: "1 1 auto" }}>
           {leading || null}
           {icon ? (
             <Box
               sx={{
-                width: 52,
-                height: 52,
-                borderRadius: "16px",
+                width: 40,
+                height: 40,
+                borderRadius: "12px",
                 bgcolor: "rgba(255,255,255,0.14)",
                 border: "1px solid rgba(255,255,255,0.2)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 flexShrink: 0,
+                "& .MuiSvgIcon-root": { fontSize: "1.25rem !important" },
               }}
             >
               {icon}
@@ -115,7 +129,7 @@ export function UsersHero({ title, subtitle, actions, icon, leading, delay = 0 }
               sx={{
                 fontFamily: fontDisplay,
                 fontWeight: 700,
-                fontSize: { xs: "1.45rem", sm: "1.75rem" },
+                fontSize: { xs: "1.2rem", sm: "1.35rem" },
                 letterSpacing: "-0.03em",
                 lineHeight: 1.15,
               }}
@@ -126,11 +140,13 @@ export function UsersHero({ title, subtitle, actions, icon, leading, delay = 0 }
               <Typography
                 sx={{
                   fontFamily: fontBody,
-                  fontSize: "0.9rem",
+                  fontSize: "0.8rem",
                   opacity: 0.88,
-                  mt: 0.5,
+                  mt: 0.25,
                   maxWidth: "100%",
                   whiteSpace: { xs: "normal", sm: "nowrap" },
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
                 }}
               >
                 {subtitle}
@@ -140,10 +156,15 @@ export function UsersHero({ title, subtitle, actions, icon, leading, delay = 0 }
         </Stack>
         {actions ? (
           <Stack
-            direction={{ xs: "column", sm: "row" }}
+            direction={keepActionsInline ? "row" : { xs: "column", sm: "row" }}
             spacing={1}
-            alignItems={{ xs: "stretch", sm: "center" }}
-            sx={{ flexShrink: 0, width: { xs: "100%", lg: "auto" } }}
+            alignItems="center"
+            justifyContent="flex-end"
+            sx={{
+              flexShrink: 0,
+              width: keepActionsInline ? "auto" : { xs: "100%", lg: "auto" },
+              alignSelf: keepActionsInline ? "center" : undefined,
+            }}
           >
             {actions}
           </Stack>
@@ -153,10 +174,11 @@ export function UsersHero({ title, subtitle, actions, icon, leading, delay = 0 }
   );
 }
 
-export function RoleTabs({ activeTab, onChange, tabs }) {
+export function RoleTabs({ activeTab, onChange, tabs, spread }) {
   const scrollerRef = useRef(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
+  const shouldSpread = spread ?? (Array.isArray(tabs) && tabs.length > 0 && tabs.length <= 4);
 
   const updateScrollState = useCallback(() => {
     const el = scrollerRef.current;
@@ -171,6 +193,7 @@ export function RoleTabs({ activeTab, onChange, tabs }) {
   }, []);
 
   useEffect(() => {
+    if (shouldSpread) return undefined;
     const el = scrollerRef.current;
     if (!el) return undefined;
     updateScrollState();
@@ -183,15 +206,16 @@ export function RoleTabs({ activeTab, onChange, tabs }) {
       ro?.disconnect();
       window.removeEventListener("resize", updateScrollState);
     };
-  }, [tabs, updateScrollState]);
+  }, [tabs, updateScrollState, shouldSpread]);
 
   useEffect(() => {
+    if (shouldSpread) return;
     const el = scrollerRef.current;
     if (!el) return;
     const chip = el.children[activeTab];
     if (!chip || typeof chip.scrollIntoView !== "function") return;
     chip.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
-  }, [activeTab]);
+  }, [activeTab, shouldSpread]);
 
   const scrollByAmount = (direction) => {
     const el = scrollerRef.current;
@@ -215,6 +239,72 @@ export function RoleTabs({ activeTab, onChange, tabs }) {
     },
   };
 
+  if (shouldSpread) {
+    return (
+      <Box
+        component={motion.div}
+        variants={fadeUp}
+        custom={1}
+        initial="hidden"
+        animate="visible"
+        sx={{
+          display: "grid",
+          gridTemplateColumns: `repeat(${Math.max(tabs.length, 1)}, minmax(0, 1fr))`,
+          gap: { xs: 0.5, sm: 0.75 },
+          p: { xs: 0.5, sm: 0.65 },
+          mb: 1.25,
+          width: "100%",
+          maxWidth: "100%",
+          flexShrink: 0,
+          borderRadius: "14px",
+          bgcolor: "var(--kd-surface)",
+          border: "1px solid rgba(27,94,168,0.1)",
+          boxShadow: "0 4px 16px rgba(20,26,58,0.04)",
+          boxSizing: "border-box",
+        }}
+      >
+        {tabs.map((tab, i) => {
+          const selected = activeTab === i;
+          return (
+            <Box
+              key={tab.label}
+              component="button"
+              type="button"
+              onClick={() => onChange(null, i)}
+              sx={{
+                appearance: "none",
+                border: "none",
+                cursor: "pointer",
+                minWidth: 0,
+                width: "100%",
+                height: { xs: 40, sm: 42 },
+                px: { xs: 0.75, sm: 1.25 },
+                borderRadius: "10px",
+                fontFamily: fontBody,
+                fontWeight: selected ? 800 : 600,
+                fontSize: { xs: "0.8rem", sm: "0.88rem" },
+                letterSpacing: "-0.01em",
+                bgcolor: selected ? primaryGreen : "transparent",
+                color: selected ? "#fff" : textSecondary,
+                boxShadow: selected ? "0 6px 16px rgba(27,94,168,0.28)" : "none",
+                transition: "all 0.2s ease",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                "&:hover": {
+                  bgcolor: selected ? primaryDark : warmCream,
+                  color: selected ? "#fff" : textPrimary,
+                },
+              }}
+            >
+              {tab.label}
+            </Box>
+          );
+        })}
+      </Box>
+    );
+  }
+
   return (
     <Box
       component={motion.div}
@@ -226,8 +316,9 @@ export function RoleTabs({ activeTab, onChange, tabs }) {
         display: "flex",
         alignItems: "center",
         gap: 0.75,
-        mb: 2.5,
+        mb: 1.25,
         maxWidth: "100%",
+        flexShrink: 0,
       }}
     >
       <IconButton
@@ -465,7 +556,7 @@ export function UserAvatar({ name, role = "admin", src, size = 40 }) {
   );
 }
 
-export function FormSection({ title, children }) {
+export function FormSection({ title, children, sx, contentSx }) {
   return (
     <Box
       sx={{
@@ -474,14 +565,33 @@ export function FormSection({ title, children }) {
         bgcolor: "var(--kd-surface)",
         boxShadow: "0 12px 36px -16px rgba(20,26,58,0.1)",
         overflow: "hidden",
+        minWidth: 0,
+        width: "100%",
+        ...sx,
       }}
     >
-      <Box sx={{ px: 2.5, py: 1.75, borderBottom: "1px solid rgba(27,94,168,0.08)", bgcolor: warmCream }}>
-        <Typography sx={{ fontFamily: fontDisplay, fontWeight: 700, fontSize: "1.05rem", color: textPrimary }}>
-          {title}
-        </Typography>
-      </Box>
-      <Box sx={{ p: 2.5 }}>{children}</Box>
+      {title ? (
+        <Box
+          sx={{
+            px: { xs: 1.75, sm: 2.5 },
+            py: { xs: 1.35, sm: 1.75 },
+            borderBottom: "1px solid rgba(27,94,168,0.08)",
+            bgcolor: warmCream,
+          }}
+        >
+          <Typography
+            sx={{
+              fontFamily: fontDisplay,
+              fontWeight: 700,
+              fontSize: { xs: "0.98rem", sm: "1.05rem" },
+              color: textPrimary,
+            }}
+          >
+            {title}
+          </Typography>
+        </Box>
+      ) : null}
+      <Box sx={{ p: { xs: 1.75, sm: 2.5 }, minWidth: 0, ...contentSx }}>{children}</Box>
     </Box>
   );
 }
