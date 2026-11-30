@@ -35,6 +35,17 @@ function PageRoutes() {
     }
   }, [user]);
 
+  useEffect(() => {
+    const onUserUpdated = (event) => {
+      const next = event?.detail;
+      if (next && typeof next === "object") {
+        setUser(next);
+      }
+    };
+    window.addEventListener("lodit:user-updated", onUserUpdated);
+    return () => window.removeEventListener("lodit:user-updated", onUserUpdated);
+  }, []);
+
   if (!user) {
     return <BrandPageLoader fullscreen message="Loading…" />;
   }

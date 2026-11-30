@@ -336,6 +336,17 @@ export default function Settings({ user }) {
     setProfilePreview(profileSrc(u));
   }, []);
 
+  const publishUser = useCallback(
+    (next) => {
+      if (!next) return;
+      setCurrentUser(next);
+      applyUserToForm(next);
+      updatePortalUser(next);
+      window.dispatchEvent(new CustomEvent("lodit:user-updated", { detail: next }));
+    },
+    [applyUserToForm]
+  );
+
   const fetchMe = useCallback(async () => {
     const token = getPortalToken();
     if (!token) {
@@ -343,7 +354,7 @@ export default function Settings({ user }) {
       return;
     }
     try {
-      const response = await fetch("/api/users/me", {
+      const response = await fetch("/api/users/me?no_cache=true", {
         method: "GET",
         credentials: "include",
         headers: {
@@ -353,17 +364,14 @@ export default function Settings({ user }) {
       });
       const data = await response.json();
       if (data.success && data.data) {
-        setCurrentUser(data.data);
-        applyUserToForm(data.data);
-        updatePortalUser(data.data);
-        window.dispatchEvent(new CustomEvent("lodit:user-updated", { detail: data.data }));
+        publishUser(data.data);
       }
     } catch (error) {
       console.error("Error fetching profile:", error);
     } finally {
       setFetching(false);
     }
-  }, [applyUserToForm]);
+  }, [publishUser]);
 
   useEffect(() => {
     fetchMe();
@@ -519,6 +527,8 @@ export default function Settings({ user }) {
         return;
       }
 
+      let nextUser = { ...(currentUser || {}), id: effectiveId };
+
       if (profileFile) {
         const avatarBody = new FormData();
         avatarBody.append("avatar", profileFile);
@@ -535,29 +545,38 @@ export default function Settings({ user }) {
         if (!avatarRes.ok || !avatarData.success) {
           throw new Error(avatarData.message || "Could not upload profile photo");
         }
+        if (avatarData.data?.profile_image_url) {
+          nextUser = {
+            ...nextUser,
+            profile_image_url: avatarData.data.profile_image_url,
+          };
+          // Refresh navbar immediately after photo upload.
+          publishUser(nextUser);
+        }
       }
 
-      const body = new FormData();
-      body.append("full_name", form.full_name.trim());
-      body.append("email", form.email.trim());
-      body.append("phone", form.phone?.trim() || "");
-
-      const response = await fetch(`/api/users/${effectiveId}`, {
+      const response = await fetch("/api/users/me", {
         method: "PUT",
         credentials: "include",
         headers: {
           Accept: "application/json",
+          "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body,
+        body: JSON.stringify({
+          full_name: form.full_name.trim(),
+          email: form.email.trim(),
+          phone: form.phone?.trim() || "",
+        }),
       });
       const data = await response.json().catch(() => ({}));
 
       if (data.success && data.data) {
-        setCurrentUser(data.data);
-        applyUserToForm(data.data);
-        updatePortalUser(data.data);
-        window.dispatchEvent(new CustomEvent("lodit:user-updated", { detail: data.data }));
+        publishUser({
+          ...data.data,
+          profile_image_url:
+            data.data.profile_image_url || nextUser.profile_image_url || null,
+        });
         Swal.fire({
           icon: "success",
           title: "Profile saved",
@@ -566,7 +585,7 @@ export default function Settings({ user }) {
           timer: 1600,
           showConfirmButton: false,
         });
-      } else if (profileFile && (!response.ok || !data.success)) {
+      } else if (profileFile) {
         await fetchMe();
         Swal.fire({
           icon: "success",

@@ -163,9 +163,11 @@ export default function Header(props) {
       if (savedUser) applyUser(savedUser, setCurrentUser, props.setUser);
     };
     window.addEventListener("kendu:user-updated", onUserUpdated);
+    window.addEventListener("lodit:user-updated", onUserUpdated);
     window.addEventListener("storage", onStorage);
     return () => {
       window.removeEventListener("kendu:user-updated", onUserUpdated);
+      window.removeEventListener("lodit:user-updated", onUserUpdated);
       window.removeEventListener("storage", onStorage);
     };
   }, [props.setUser, refreshMe]);

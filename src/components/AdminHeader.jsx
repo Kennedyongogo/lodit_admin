@@ -67,6 +67,28 @@ export default function AdminHeader({ setUser }) {
     setProfileAnchor(null);
   }, [location.pathname]);
 
+  useEffect(() => {
+    const apply = (next) => {
+      if (!next || typeof next !== "object") return;
+      setAuthUser(next);
+      setUser?.(next);
+    };
+    const onUserUpdated = (event) => {
+      const next = event?.detail;
+      if (next && typeof next === "object") {
+        apply(next);
+        return;
+      }
+      apply(getPortalUser());
+    };
+    window.addEventListener("lodit:user-updated", onUserUpdated);
+    window.addEventListener("kendu:user-updated", onUserUpdated);
+    return () => {
+      window.removeEventListener("lodit:user-updated", onUserUpdated);
+      window.removeEventListener("kendu:user-updated", onUserUpdated);
+    };
+  }, [setUser]);
+
   const displayName = authUser?.full_name || "Admin";
   const avatarSrc = authUser?.profile_image_url || "";
   const avatarInitials = initialsFromName(displayName);
