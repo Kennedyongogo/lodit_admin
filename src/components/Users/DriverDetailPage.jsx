@@ -423,16 +423,18 @@ function SectionTitle({ children }) {
   );
 }
 
-function SetupChecklist({ setup }) {
+function SetupChecklist({ setup, hasBusiness }) {
   if (!setup) return null;
   const items = [
-    { key: "has_driver_profile", label: "Driver profile" },
-    { key: "has_profile_photo", label: "Profile photo" },
-    { key: "has_vehicle", label: "Vehicle" },
-    { key: "has_cost_profile", label: "Costs" },
-    { key: "has_vehicle_image", label: "Image" },
-    { key: "has_vehicle_documents", label: "Documents" },
+    { key: "has_profile_photo", label: "1. Photo" },
+    { key: "has_driver_profile", label: "2. License" },
+    { key: "has_business", label: "3. Business" },
+    { key: "has_vehicle", label: "4. Vehicle" },
+    { key: "has_cost_profile", label: "5. Costs" },
+    { key: "has_vehicle_image", label: "6. Image" },
+    { key: "has_vehicle_documents", label: "7. Docs" },
   ];
+  const flags = { ...setup, has_business: Boolean(hasBusiness) };
   return (
     <Stack spacing={1}>
       <Box
@@ -440,14 +442,14 @@ function SetupChecklist({ setup }) {
           display: "grid",
           gridTemplateColumns: {
             xs: "repeat(2, minmax(0, 1fr))",
-            sm: "repeat(3, minmax(0, 1fr))",
-            md: "repeat(6, minmax(0, 1fr))",
+            sm: "repeat(4, minmax(0, 1fr))",
+            md: "repeat(7, minmax(0, 1fr))",
           },
           gap: 0.75,
         }}
       >
         {items.map((item) => {
-          const ok = Boolean(setup[item.key]);
+          const ok = Boolean(flags[item.key]);
           return (
             <Chip
               key={item.key}
@@ -631,6 +633,15 @@ export default function DriverDetailPage() {
   const verification = profile?.verification_status;
   const canModerate = status !== "suspended" && status !== "closed";
   const previewHref = previewDoc ? mediaHref(previewDoc.document_url || previewDoc.file_url) : null;
+  const profilePhotoSrc = profileImageSrc(driver) || mediaHref(driver?.profile_image_url);
+  const hasBusinessDetails = Boolean(
+    profile?.emergency_contact_name ||
+      profile?.emergency_contact_phone ||
+      transporter?.legal_name ||
+      transporter?.display_name ||
+      transporter?.registration_number ||
+      transporter?.tax_pin
+  );
 
   const actionButtons = (
     <Box
@@ -826,73 +837,111 @@ export default function DriverDetailPage() {
           </FormSection>
 
           <FormSection title="Setup checklist">
-            <SetupChecklist setup={setup} />
+            <SetupChecklist setup={setup} hasBusiness={hasBusinessDetails} />
           </FormSection>
 
           <Stack spacing={{ xs: 2, sm: 2.5 }} sx={{ width: "100%", minWidth: 0 }}>
-            <FormSection title="Account & profile">
+            <FormSection title="1. Profile photo">
+              {profilePhotoSrc ? (
+                <Box
+                  onClick={() =>
+                    setPreviewImage({
+                      src: profilePhotoSrc,
+                      title: `${driver.full_name} profile photo`,
+                    })
+                  }
+                  sx={{
+                    width: { xs: 120, sm: 140 },
+                    height: { xs: 120, sm: 140 },
+                    borderRadius: "16px",
+                    overflow: "hidden",
+                    border: "1px solid rgba(27,94,168,0.14)",
+                    cursor: "pointer",
+                    bgcolor: "var(--kd-surface)",
+                  }}
+                >
+                  <Box
+                    component="img"
+                    src={profilePhotoSrc}
+                    alt={`${driver.full_name} profile`}
+                    sx={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                  />
+                </Box>
+              ) : (
+                <Typography sx={{ fontSize: "0.85rem", color: textMuted }}>
+                  No profile photo uploaded
+                </Typography>
+              )}
+            </FormSection>
+
+            <FormSection title="Account">
               <InfoGrid
                 items={[
                   { label: "Full name", value: driver.full_name, icon: <PersonIcon fontSize="small" /> },
                   { label: "Email", value: driver.email, icon: <EmailIcon fontSize="small" /> },
                   { label: "Phone", value: driver.phone, icon: <PhoneIcon fontSize="small" /> },
-                  {
-                    label: "WhatsApp",
-                    value: driver.whatsapp_phone,
-                    icon: <PhoneIcon fontSize="small" />,
-                  },
-                  { label: "National ID", value: driver.national_id_number || profile?.id_number },
-                  { label: "KRA PIN", value: driver.kra_pin },
                 ]}
               />
             </FormSection>
 
-            <FormSection title="License & identity">
+            <FormSection title="2. License & identity">
               {profile ? (
                 <InfoGrid
                   items={[
                     { label: "License number", value: profile.license_number },
                     { label: "License class", value: profile.license_class },
                     { label: "License expiry", value: profile.license_expiry_date },
-                    { label: "ID number", value: profile.id_number },
+                    {
+                      label: "National ID",
+                      value: driver.national_id_number || profile.id_number,
+                    },
                     {
                       label: "Years experience",
                       value:
                         profile.years_experience != null ? String(profile.years_experience) : null,
                     },
-                    { label: "Emergency contact", value: profile.emergency_contact_name },
-                    { label: "Emergency phone", value: profile.emergency_contact_phone },
+                    {
+                      label: "WhatsApp",
+                      value: driver.whatsapp_phone,
+                      icon: <PhoneIcon fontSize="small" />,
+                    },
+                    { label: "KRA PIN", value: driver.kra_pin },
                   ]}
                 />
               ) : (
                 <Alert severity="info" sx={{ borderRadius: "12px" }}>
-                  Driver has not completed profile setup yet.
+                  Driver has not completed license setup yet.
+                </Alert>
+              )}
+            </FormSection>
+
+            <FormSection title="3. Contacts & business">
+              {hasBusinessDetails || transporter ? (
+                <InfoGrid
+                  items={[
+                    { label: "Emergency contact name", value: profile?.emergency_contact_name },
+                    { label: "Emergency contact phone", value: profile?.emergency_contact_phone },
+                    { label: "Transporter type", value: transporter?.type },
+                    { label: "Transporter legal name", value: transporter?.legal_name },
+                    { label: "Transporter display name", value: transporter?.display_name },
+                    {
+                      label: "Business registration number",
+                      value: transporter?.registration_number,
+                    },
+                    { label: "Tax PIN", value: transporter?.tax_pin },
+                    { label: "Support phone", value: transporter?.support_phone },
+                    { label: "Support email", value: transporter?.support_email },
+                  ]}
+                />
+              ) : (
+                <Alert severity="info" sx={{ borderRadius: "12px" }}>
+                  No contacts or business details saved yet.
                 </Alert>
               )}
             </FormSection>
           </Stack>
 
-          <FormSection title="Transporter">
-            {transporter ? (
-              <InfoGrid
-                items={[
-                  { label: "Type", value: transporter.type },
-                  { label: "Legal name", value: transporter.legal_name },
-                  { label: "Display name", value: transporter.display_name },
-                  { label: "Business registration", value: transporter.registration_number },
-                  { label: "Tax PIN", value: transporter.tax_pin },
-                  { label: "Support phone", value: transporter.support_phone },
-                  { label: "Support email", value: transporter.support_email },
-                ]}
-              />
-            ) : (
-              <Alert severity="info" sx={{ borderRadius: "12px" }}>
-                No transporter created yet.
-              </Alert>
-            )}
-          </FormSection>
-
-          <FormSection title="Vehicle, costs & documents">
+          <FormSection title="4–7. Vehicle, costs, image & documents">
             {vehicles.length === 0 ? (
               <Alert severity="info" sx={{ borderRadius: "12px" }}>
                 No vehicles registered yet.
@@ -930,7 +979,7 @@ export default function DriverDetailPage() {
                             fontSize: { xs: "0.95rem", sm: "1.05rem" },
                           }}
                         >
-                          {vehicle.registration_number}
+                          {vehicle.registration_number || "Vehicle"}
                         </Typography>
                         {vehicle.vehicle_type?.name || vehicle.vehicle_type?.code ? (
                           <Chip
@@ -943,9 +992,20 @@ export default function DriverDetailPage() {
 
                       <Stack spacing={2.25} sx={{ minWidth: 0 }}>
                         <Box sx={{ minWidth: 0 }}>
-                          <SectionTitle>Vehicle details</SectionTitle>
+                          <SectionTitle>4. Vehicle details</SectionTitle>
                           <InfoGrid
                             items={[
+                              {
+                                label: "Vehicle type",
+                                value:
+                                  vehicle.vehicle_type?.name ||
+                                  vehicle.vehicle_type?.code ||
+                                  null,
+                              },
+                              {
+                                label: "Registration number",
+                                value: vehicle.registration_number,
+                              },
                               { label: "Make", value: vehicle.make },
                               { label: "Model", value: vehicle.model },
                               {
@@ -971,7 +1031,7 @@ export default function DriverDetailPage() {
                         </Box>
 
                         <Box sx={{ minWidth: 0 }}>
-                          <SectionTitle>Vehicle image</SectionTitle>
+                          <SectionTitle>6. Vehicle image</SectionTitle>
                           {imageSrc ? (
                             <Box
                               onClick={() =>
@@ -1011,7 +1071,7 @@ export default function DriverDetailPage() {
                         </Box>
 
                         <Box sx={{ minWidth: 0 }}>
-                        <SectionTitle>Cost profile</SectionTitle>
+                        <SectionTitle>5. Cost profile</SectionTitle>
                         {cost ? (
                           <InfoGrid
                             items={[
@@ -1056,7 +1116,7 @@ export default function DriverDetailPage() {
                         </Box>
 
                         <Box sx={{ minWidth: 0 }}>
-                        <SectionTitle>Documents</SectionTitle>
+                        <SectionTitle>7. Documents</SectionTitle>
                         {docs.length === 0 ? (
                           <Typography sx={{ fontSize: "0.8rem", color: textMuted }}>
                             No documents uploaded
