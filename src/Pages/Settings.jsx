@@ -454,7 +454,7 @@ export default function Settings({ user }) {
         return;
       }
 
-      const response = await fetch(`/api/users/${effectiveId}/password`, {
+      const response = await fetch("/api/users/me/password", {
         method: "PUT",
         credentials: "include",
         headers: {
@@ -467,9 +467,9 @@ export default function Settings({ user }) {
           new_password: newPassword,
         }),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
-      if (data.success) {
+      if (response.ok && data.success) {
         setOldPassword("");
         setNewPassword("");
         setConfirmPassword("");
