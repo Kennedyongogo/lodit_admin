@@ -1,9 +1,9 @@
-export const primaryGreen = "#1B5EA8";
-export const primaryDark = "#0E3D73";
-export const primaryLight = "rgba(27, 94, 168, 0.1)";
-export const accentGold = "#c8a840";
-export const accentGoldMuted = "#d4c078";
-export const navy = "#1e2858";
+export const primaryGreen = "#0B1F3A";
+export const primaryDark = "#061428";
+export const primaryLight = "rgba(11, 31, 58, 0.1)";
+export const accentGold = "#F15A22";
+export const accentGoldMuted = "#FF7A45";
+export const navy = "#16325A";
 /*
  * Theme-aware tokens: these resolve through CSS variables declared in
  * index.css so the admin can switch between light and dark mode at runtime.
@@ -128,12 +128,12 @@ export const inputSx = {
     bgcolor: "var(--kd-surface)",
     fontFamily: fontBody,
     transition: "all 0.22s ease",
-    "& fieldset": { borderColor: "rgba(27, 94, 168, 0.18)", borderWidth: "1.5px" },
-    "&:hover fieldset": { borderColor: "rgba(27, 94, 168, 0.4)" },
+    "& fieldset": { borderColor: "rgba(11, 31, 58, 0.18)", borderWidth: "1.5px" },
+    "&:hover fieldset": { borderColor: "rgba(11, 31, 58, 0.4)" },
     "&.Mui-focused fieldset": {
       borderColor: primaryGreen,
       borderWidth: "2px",
-      boxShadow: "0 0 0 3px rgba(27, 94, 168, 0.1)",
+      boxShadow: "0 0 0 3px rgba(11, 31, 58, 0.1)",
     },
   },
   "& .MuiInputLabel-root": {
@@ -179,7 +179,7 @@ const pageShellBase = {
   alignSelf: "stretch",
   display: "flex",
   flexDirection: "column",
-  background: `linear-gradient(180deg, var(--kd-page-a) 0%, var(--kd-page-b) 48%, rgba(27,94,168,0.04) 100%)`,
+  background: `linear-gradient(180deg, var(--kd-page-a) 0%, var(--kd-page-b) 48%, rgba(11,31,58,0.04) 100%)`,
   mx: 0,
   px: { xs: 1.5, sm: 2, md: 3 },
   pt: { xs: 0.5, sm: 0.75 },

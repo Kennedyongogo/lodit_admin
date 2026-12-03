@@ -22,8 +22,8 @@ export default function BrandPageLoader({
         width: fullscreen ? 36 : 28,
         height: fullscreen ? 36 : 28,
         borderRadius: "50%",
-        border: "3px solid rgba(27,94,168,0.15)",
-        borderTopColor: "#c8a840",
+        border: "3px solid rgba(11,31,58,0.15)",
+        borderTopColor: "#F15A22",
         animation: "kenduSpin 0.85s linear infinite",
         "@keyframes kenduSpin": {
           to: { transform: "rotate(360deg)" },
@@ -47,7 +47,7 @@ export default function BrandPageLoader({
           px: 3,
           bgcolor: "var(--kd-page-b)",
           background: `
-            radial-gradient(ellipse 70% 50% at 20% 0%, rgba(27,94,168,0.08), transparent 55%),
+            radial-gradient(ellipse 70% 50% at 20% 0%, rgba(11,31,58,0.08), transparent 55%),
             var(--kd-page-b)
           `,
         }}
@@ -61,7 +61,7 @@ export default function BrandPageLoader({
             height: 88,
             borderRadius: "50%",
             objectFit: "cover",
-            boxShadow: "0 12px 32px -8px rgba(27, 94, 168, 0.35)",
+            boxShadow: "0 12px 32px -8px rgba(11, 31, 58, 0.35)",
           }}
         />
         <Typography

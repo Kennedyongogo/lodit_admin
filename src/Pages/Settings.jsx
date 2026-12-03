@@ -54,12 +54,12 @@ const settingsShellSx = {
 };
 
 const BRAND = {
-  navy: "#1e2858",
-  navyDeep: "#141a3a",
-  green: "#1B5EA8",
-  greenDark: "#0E3D73",
-  gold: "#c8a840",
-  goldMuted: "#d4c078",
+  navy: "#16325A",
+  navyDeep: "#061428",
+  green: "#0B1F3A",
+  greenDark: "#061428",
+  gold: "#F15A22",
+  goldMuted: "#FF7A45",
 };
 
 const warmCream = "var(--kd-surface-soft)";
@@ -102,7 +102,7 @@ function SettingsSection({ icon, title, subtitle, children, delay = 0, footer })
       sx={{
         borderRadius: "14px",
         bgcolor: "var(--kd-surface)",
-        border: "1px solid rgba(27,94,168,0.1)",
+        border: "1px solid rgba(11,31,58,0.1)",
         boxShadow: "0 12px 28px -16px rgba(20,26,58,0.1)",
         overflow: "hidden",
         display: "flex",
@@ -115,7 +115,7 @@ function SettingsSection({ icon, title, subtitle, children, delay = 0, footer })
           flexShrink: 0,
           px: { xs: 1.5, sm: 2 },
           py: { xs: 1.25, sm: 1.5 },
-          borderBottom: "1px solid rgba(27,94,168,0.08)",
+          borderBottom: "1px solid rgba(11,31,58,0.08)",
           background: `linear-gradient(135deg, ${warmCream} 0%, var(--kd-surface) 100%)`,
         }}
       >
@@ -130,7 +130,7 @@ function SettingsSection({ icon, title, subtitle, children, delay = 0, footer })
               justifyContent: "center",
               background: `linear-gradient(145deg, ${BRAND.gold} 0%, ${BRAND.green} 100%)`,
               color: "#fff",
-              boxShadow: "0 4px 12px rgba(27,94,168,0.28)",
+              boxShadow: "0 4px 12px rgba(11,31,58,0.28)",
               "& .MuiSvgIcon-root": { fontSize: "1.15rem" },
             }}
           >
@@ -172,7 +172,7 @@ function SettingsSection({ icon, title, subtitle, children, delay = 0, footer })
             flexShrink: 0,
             px: { xs: 1.5, sm: 2 },
             py: 1.25,
-            borderTop: "1px solid rgba(27,94,168,0.08)",
+            borderTop: "1px solid rgba(11,31,58,0.08)",
             bgcolor: warmCream,
             display: "flex",
             justifyContent: { xs: "stretch", sm: "flex-end" },
@@ -196,9 +196,9 @@ function PasswordCriterion({ met, label }) {
         fontSize: "0.7rem",
         fontWeight: 600,
         height: 26,
-        bgcolor: met ? "rgba(21,128,61,0.1)" : "rgba(30,40,88,0.05)",
+        bgcolor: met ? "rgba(21,128,61,0.1)" : "rgba(11,31,58,0.05)",
         color: met ? successGreen : textMuted,
-        border: `1px solid ${met ? "rgba(21,128,61,0.22)" : "rgba(30,40,88,0.08)"}`,
+        border: `1px solid ${met ? "rgba(21,128,61,0.22)" : "rgba(11,31,58,0.08)"}`,
         "& .MuiChip-icon": { color: met ? successGreen : textMuted },
       }}
     />
@@ -233,7 +233,7 @@ function SettingsSkeleton() {
             key={i}
             sx={{
               borderRadius: "14px",
-              border: "1px solid rgba(27,94,168,0.1)",
+              border: "1px solid rgba(11,31,58,0.1)",
               bgcolor: "var(--kd-surface)",
               p: 2,
             }}
@@ -263,12 +263,12 @@ const inputSx = {
     bgcolor: "var(--kd-surface)",
     fontFamily: fontBody,
     transition: "all 0.22s ease",
-    "& fieldset": { borderColor: "rgba(27,94,168,0.18)", borderWidth: "1.5px" },
-    "&:hover fieldset": { borderColor: "rgba(27,94,168,0.4)" },
+    "& fieldset": { borderColor: "rgba(11,31,58,0.18)", borderWidth: "1.5px" },
+    "&:hover fieldset": { borderColor: "rgba(11,31,58,0.4)" },
     "&.Mui-focused fieldset": {
       borderColor: BRAND.green,
       borderWidth: "2px",
-      boxShadow: "0 0 0 3px rgba(27,94,168,0.1)",
+      boxShadow: "0 0 0 3px rgba(11,31,58,0.1)",
     },
   },
   "& .MuiInputLabel-root": {
@@ -659,7 +659,7 @@ export default function Settings({ user }) {
             width: 140,
             height: 140,
             borderRadius: "50%",
-            bgcolor: "rgba(200,168,64,0.18)",
+            bgcolor: "rgba(241,90,34,0.18)",
           }}
         />
         <Stack
@@ -745,9 +745,9 @@ export default function Settings({ user }) {
                     textTransform: "none",
                     fontWeight: 600,
                     borderRadius: "10px",
-                    borderColor: "rgba(27,94,168,0.3)",
+                    borderColor: "rgba(11,31,58,0.3)",
                     color: BRAND.green,
-                    "&:hover": { borderColor: BRAND.green, bgcolor: "rgba(27,94,168,0.06)" },
+                    "&:hover": { borderColor: BRAND.green, bgcolor: "rgba(11,31,58,0.06)" },
                   }}
                 >
                   {profilePreview ? "Change photo" : "Upload photo"}
@@ -825,7 +825,7 @@ export default function Settings({ user }) {
                 p: 1.5,
                 borderRadius: "12px",
                 bgcolor: warmCream,
-                border: "1px solid rgba(27,94,168,0.1)",
+                border: "1px solid rgba(11,31,58,0.1)",
               }}
             >
               <Typography
@@ -872,7 +872,7 @@ export default function Settings({ user }) {
                   p: 1.5,
                   borderRadius: "14px",
                   bgcolor: warmCream,
-                  border: "1px solid rgba(27,94,168,0.1)",
+                  border: "1px solid rgba(11,31,58,0.1)",
                 }}
               >
                 <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.75 }}>
@@ -908,7 +908,7 @@ export default function Settings({ user }) {
                     height: 7,
                     borderRadius: 4,
                     mb: 1.25,
-                    bgcolor: "rgba(30,40,88,0.06)",
+                    bgcolor: "rgba(11,31,58,0.06)",
                     "& .MuiLinearProgress-bar": {
                       borderRadius: 4,
                       background:
@@ -978,8 +978,8 @@ export default function Settings({ user }) {
                 sx={{
                   p: 1.5,
                   borderRadius: "12px",
-                  bgcolor: "rgba(27,94,168,0.06)",
-                  border: "1px solid rgba(27,94,168,0.12)",
+                  bgcolor: "rgba(11,31,58,0.06)",
+                  border: "1px solid rgba(11,31,58,0.12)",
                   display: "flex",
                   gap: 1,
                   alignItems: "flex-start",

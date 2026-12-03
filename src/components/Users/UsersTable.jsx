@@ -80,14 +80,14 @@ const emptyAdminForm = () => ({
 
 const STATUS_STYLES = {
   active: {
-    bgcolor: "rgba(27,94,168,0.1)",
+    bgcolor: "rgba(11,31,58,0.1)",
     color: primaryDark,
-    border: "rgba(27,94,168,0.2)",
+    border: "rgba(11,31,58,0.2)",
   },
   pending_verification: {
-    bgcolor: "rgba(200,168,64,0.15)",
+    bgcolor: "rgba(241,90,34,0.15)",
     color: navy,
-    border: "rgba(200,168,64,0.35)",
+    border: "rgba(241,90,34,0.35)",
   },
   suspended: {
     bgcolor: "rgba(180,60,40,0.1)",
@@ -95,9 +95,9 @@ const STATUS_STYLES = {
     border: "rgba(180,60,40,0.25)",
   },
   closed: {
-    bgcolor: "rgba(30,40,88,0.08)",
+    bgcolor: "rgba(11,31,58,0.08)",
     color: textSecondary,
-    border: "rgba(30,40,88,0.15)",
+    border: "rgba(11,31,58,0.15)",
   },
 };
 
@@ -134,7 +134,7 @@ function StatusChip({ status }) {
 
 function UsersTableSkeletonRows({ count = 8 }) {
   return Array.from({ length: count }, (_, idx) => (
-    <TableRow key={`skeleton-${idx}`} sx={{ "& td": { borderColor: "rgba(27,94,168,0.06)", py: 1 } }}>
+    <TableRow key={`skeleton-${idx}`} sx={{ "& td": { borderColor: "rgba(11,31,58,0.06)", py: 1 } }}>
       <TableCell>
         <Skeleton variant="text" width={18} height={18} sx={{ mx: "auto" }} />
       </TableCell>
@@ -173,7 +173,7 @@ function UsersCardSkeletonList({ count = 6 }) {
           sx={{
             p: 1.5,
             borderRadius: "16px",
-            border: "1px solid rgba(27,94,168,0.1)",
+            border: "1px solid rgba(11,31,58,0.1)",
             bgcolor: "var(--kd-surface)",
           }}
         >
@@ -206,7 +206,7 @@ function CardField({ icon, label, children }) {
         p: 1.15,
         borderRadius: "12px",
         bgcolor: warmCream,
-        border: "1px solid rgba(27,94,168,0.1)",
+        border: "1px solid rgba(11,31,58,0.1)",
         minWidth: 0,
       }}
     >
@@ -215,7 +215,7 @@ function CardField({ icon, label, children }) {
           width: 30,
           height: 30,
           borderRadius: "9px",
-          bgcolor: "rgba(27,94,168,0.08)",
+          bgcolor: "rgba(11,31,58,0.08)",
           color: primaryGreen,
           display: "grid",
           placeItems: "center",
@@ -253,7 +253,7 @@ function UserMobileCard({ row, index, actions }) {
       sx={{
         p: 1.5,
         borderRadius: "16px",
-        border: "1px solid rgba(27,94,168,0.12)",
+        border: "1px solid rgba(11,31,58,0.12)",
         bgcolor: "var(--kd-surface)",
         boxShadow: "0 8px 22px -14px rgba(20,26,58,0.2)",
       }}
@@ -335,8 +335,8 @@ function UserMobileCard({ row, index, actions }) {
                   onClick={action.onClick}
                   sx={{
                     color: action.color,
-                    bgcolor: "rgba(27,94,168,0.05)",
-                    border: "1px solid rgba(27,94,168,0.1)",
+                    bgcolor: "rgba(11,31,58,0.05)",
+                    border: "1px solid rgba(11,31,58,0.1)",
                     borderRadius: "10px",
                     "&:hover": { bgcolor: warmCream },
                   }}
@@ -801,7 +801,7 @@ export default function UsersTable() {
           title: "Suspend",
           icon: <SuspendIcon fontSize="small" />,
           onClick: () => handleSuspend(row),
-          color: "#c8a840",
+          color: "#F15A22",
         });
       }
       if (status !== "closed") {
@@ -891,15 +891,15 @@ export default function UsersTable() {
             bgcolor: accentGold,
             color: navy,
             border: "none",
-            boxShadow: "0 6px 16px rgba(200,168,64,0.28)",
+            boxShadow: "0 6px 16px rgba(241,90,34,0.28)",
             "& .MuiButton-startIcon": { mr: { xs: 0.6, sm: 0.85 } },
             "&:hover": {
               bgcolor: "#b8972f",
-              boxShadow: "0 8px 18px rgba(200,168,64,0.34)",
+              boxShadow: "0 8px 18px rgba(241,90,34,0.34)",
             },
             "&.Mui-disabled": {
-              bgcolor: "rgba(200,168,64,0.35)",
-              color: "rgba(30,40,88,0.55)",
+              bgcolor: "rgba(241,90,34,0.35)",
+              color: "rgba(11,31,58,0.55)",
             },
           }}
         >
@@ -974,7 +974,7 @@ export default function UsersTable() {
           flexDirection: "column",
           borderRadius: "16px",
           overflow: "hidden",
-          border: "1px solid rgba(27,94,168,0.1)",
+          border: "1px solid rgba(11,31,58,0.1)",
           bgcolor: "var(--kd-surface)",
           boxShadow: "0 12px 28px -16px rgba(20,26,58,0.1)",
         }}
@@ -1040,7 +1040,7 @@ export default function UsersTable() {
                     fontSize: "0.68rem",
                     textTransform: "uppercase",
                     letterSpacing: "0.08em",
-                    borderBottom: `1px solid rgba(27,94,168,0.1)`,
+                    borderBottom: `1px solid rgba(11,31,58,0.1)`,
                     py: 1.25,
                   },
                 }}
@@ -1082,8 +1082,8 @@ export default function UsersTable() {
                       hover
                       sx={{
                         transition: "background 0.15s ease",
-                        "&:hover": { bgcolor: "rgba(27,94,168,0.04)" },
-                        "& td": { borderColor: "rgba(27,94,168,0.06)", py: 1 },
+                        "&:hover": { bgcolor: "rgba(11,31,58,0.04)" },
+                        "& td": { borderColor: "rgba(11,31,58,0.06)", py: 1 },
                       }}
                     >
                       <TableCell sx={{ fontWeight: 700, color: textMuted, fontSize: "0.8rem" }}>
@@ -1162,7 +1162,7 @@ export default function UsersTable() {
           rowsPerPageOptions={[5, 10, 25, 50]}
           sx={{
             flexShrink: 0,
-            borderTop: `1px solid rgba(27,94,168,0.1)`,
+            borderTop: `1px solid rgba(11,31,58,0.1)`,
             minHeight: 48,
             "& .MuiTablePagination-toolbar": {
               fontFamily: '"Plus Jakarta Sans", sans-serif',
@@ -1221,7 +1221,7 @@ export default function UsersTable() {
               label="Phone"
               value={selectedUser.phone || "—"}
             />
-            <Box sx={{ p: 1.75, borderRadius: "14px", bgcolor: warmCream, border: "1px solid rgba(27,94,168,0.1)" }}>
+            <Box sx={{ p: 1.75, borderRadius: "14px", bgcolor: warmCream, border: "1px solid rgba(11,31,58,0.1)" }}>
               <Typography sx={{ fontSize: "0.75rem", color: textSecondary }}>
                 Last login:{" "}
                 <Box component="span" sx={{ fontWeight: 700, color: textPrimary }}>

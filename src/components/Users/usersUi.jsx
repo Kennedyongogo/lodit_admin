@@ -68,7 +68,7 @@ export function UsersHero({
         color: "#fff",
         position: "relative",
         overflow: "hidden",
-        boxShadow: "0 12px 28px -14px rgba(27, 94, 168, 0.4)",
+        boxShadow: "0 12px 28px -14px rgba(11, 31, 58, 0.4)",
         mb: 1.5,
         width: "100%",
         boxSizing: "border-box",
@@ -83,7 +83,7 @@ export function UsersHero({
           width: 140,
           height: 140,
           borderRadius: "50%",
-          bgcolor: "rgba(200,168,64,0.18)",
+          bgcolor: "rgba(241,90,34,0.18)",
         }}
       />
       <Box
@@ -230,7 +230,7 @@ export function RoleTabs({ activeTab, onChange, tabs, spread }) {
     height: 34,
     color: textSecondary,
     bgcolor: warmCream,
-    border: "1px solid rgba(27,94,168,0.12)",
+    border: "1px solid rgba(11,31,58,0.12)",
     "&:hover": { bgcolor: primaryLight, color: primaryGreen },
     "&.Mui-disabled": {
       opacity: 0.35,
@@ -258,7 +258,7 @@ export function RoleTabs({ activeTab, onChange, tabs, spread }) {
           flexShrink: 0,
           borderRadius: "14px",
           bgcolor: "var(--kd-surface)",
-          border: "1px solid rgba(27,94,168,0.1)",
+          border: "1px solid rgba(11,31,58,0.1)",
           boxShadow: "0 4px 16px rgba(20,26,58,0.04)",
           boxSizing: "border-box",
         }}
@@ -286,7 +286,7 @@ export function RoleTabs({ activeTab, onChange, tabs, spread }) {
                 letterSpacing: "-0.01em",
                 bgcolor: selected ? primaryGreen : "transparent",
                 color: selected ? "#fff" : textSecondary,
-                boxShadow: selected ? "0 6px 16px rgba(27,94,168,0.28)" : "none",
+                boxShadow: selected ? "0 6px 16px rgba(11,31,58,0.28)" : "none",
                 transition: "all 0.2s ease",
                 whiteSpace: "nowrap",
                 overflow: "hidden",
@@ -341,7 +341,7 @@ export function RoleTabs({ activeTab, onChange, tabs, spread }) {
           minWidth: 0,
           borderRadius: "14px",
           bgcolor: "var(--kd-surface)",
-          border: "1px solid rgba(27,94,168,0.1)",
+          border: "1px solid rgba(11,31,58,0.1)",
           boxShadow: "0 4px 16px rgba(20,26,58,0.04)",
           overflowX: "auto",
           scrollBehavior: "smooth",
@@ -406,7 +406,7 @@ export function PremiumDialog({ open, onClose, title, subtitle, icon, children, 
             overflow: "hidden",
             bgcolor: "var(--kd-surface)",
             boxShadow: "0 24px 64px -12px rgba(20,26,58,0.22)",
-            border: "1px solid rgba(27,94,168,0.1)",
+            border: "1px solid rgba(11,31,58,0.1)",
           },
         },
       }}
@@ -438,7 +438,7 @@ export function PremiumDialog({ open, onClose, title, subtitle, icon, children, 
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                boxShadow: "0 8px 20px rgba(27,94,168,0.28)",
+                boxShadow: "0 8px 20px rgba(11,31,58,0.28)",
               }}
             >
               {icon}
@@ -470,7 +470,7 @@ export function PremiumDialog({ open, onClose, title, subtitle, icon, children, 
           sx={{
             px: 3,
             py: 2,
-            borderTop: "1px solid rgba(27,94,168,0.08)",
+            borderTop: "1px solid rgba(11,31,58,0.08)",
             bgcolor: warmCream,
             display: "flex",
             justifyContent: "flex-end",
@@ -494,7 +494,7 @@ export function DetailField({ icon, label, value, compact = false }) {
         p: compact ? 1 : 1.75,
         borderRadius: compact ? "12px" : "14px",
         bgcolor: warmCream,
-        border: "1px solid rgba(27,94,168,0.1)",
+        border: "1px solid rgba(11,31,58,0.1)",
         height: compact ? "100%" : undefined,
         minHeight: 0,
       }}
@@ -561,7 +561,7 @@ export function FormSection({ title, children, sx, contentSx }) {
     <Box
       sx={{
         borderRadius: "18px",
-        border: "1px solid rgba(27,94,168,0.1)",
+        border: "1px solid rgba(11,31,58,0.1)",
         bgcolor: "var(--kd-surface)",
         boxShadow: "0 12px 36px -16px rgba(20,26,58,0.1)",
         overflow: "hidden",
@@ -575,7 +575,7 @@ export function FormSection({ title, children, sx, contentSx }) {
           sx={{
             px: { xs: 1.75, sm: 2.5 },
             py: { xs: 1.35, sm: 1.75 },
-            borderBottom: "1px solid rgba(27,94,168,0.08)",
+            borderBottom: "1px solid rgba(11,31,58,0.08)",
             bgcolor: warmCream,
           }}
         >

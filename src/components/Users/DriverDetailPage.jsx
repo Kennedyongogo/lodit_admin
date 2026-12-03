@@ -60,12 +60,12 @@ const suspendBtnSx = {
   px: 2.25,
   py: 1.1,
   minHeight: 44,
-  bgcolor: "rgba(200,168,64,0.14)",
+  bgcolor: "rgba(241,90,34,0.14)",
   color: navy,
-  border: "1px solid rgba(200,168,64,0.45)",
+  border: "1px solid rgba(241,90,34,0.45)",
   boxShadow: "none",
   "&:hover": {
-    bgcolor: "rgba(200,168,64,0.24)",
+    bgcolor: "rgba(241,90,34,0.24)",
     borderColor: accentGold,
     boxShadow: "none",
   },
@@ -90,14 +90,14 @@ const closeBtnSx = {
 };
 
 const ACCOUNT_STATUS_STYLES = {
-  active: { label: "Active", bgcolor: "rgba(27,94,168,0.1)", color: primaryDark },
+  active: { label: "Active", bgcolor: "rgba(11,31,58,0.1)", color: primaryDark },
   pending_verification: {
     label: "Pending verification",
-    bgcolor: "rgba(200,168,64,0.15)",
+    bgcolor: "rgba(241,90,34,0.15)",
     color: navy,
   },
   suspended: { label: "Suspended", bgcolor: "rgba(180,60,40,0.1)", color: "#9B2C1A" },
-  closed: { label: "Closed", bgcolor: "rgba(30,40,88,0.08)", color: textSecondary },
+  closed: { label: "Closed", bgcolor: "rgba(11,31,58,0.08)", color: textSecondary },
 };
 
 function accountStatusOf(user) {
@@ -125,8 +125,8 @@ function StatusChip({ status }) {
 function VerificationChip({ status }) {
   if (!status) return null;
   const map = {
-    verified: { label: "Verified", color: primaryDark, bg: "rgba(27,94,168,0.1)" },
-    pending: { label: "Awaiting review", color: navy, bg: "rgba(200,168,64,0.15)" },
+    verified: { label: "Verified", color: primaryDark, bg: "rgba(11,31,58,0.1)" },
+    pending: { label: "Awaiting review", color: navy, bg: "rgba(241,90,34,0.15)" },
     rejected: { label: "Rejected", color: "#9B2C1A", bg: "rgba(180,60,40,0.1)" },
   };
   const style = map[status] || map.pending;
@@ -177,7 +177,7 @@ function SkeletonSection({ titleWidth = "36%", rows = 4, children, hideTitle = f
     <Box
       sx={{
         borderRadius: { xs: "14px", md: "16px" },
-        border: "1px solid rgba(27,94,168,0.1)",
+        border: "1px solid rgba(11,31,58,0.1)",
         bgcolor: "var(--kd-surface)",
         boxShadow: "0 12px 28px -16px rgba(20,26,58,0.1)",
         overflow: "hidden",
@@ -189,7 +189,7 @@ function SkeletonSection({ titleWidth = "36%", rows = 4, children, hideTitle = f
           sx={{
             px: { xs: 1.5, sm: 2 },
             py: 1.5,
-            borderBottom: "1px solid rgba(27,94,168,0.08)",
+            borderBottom: "1px solid rgba(11,31,58,0.08)",
             bgcolor: warmCream,
           }}
         >
@@ -211,7 +211,7 @@ function SkeletonSection({ titleWidth = "36%", rows = 4, children, hideTitle = f
                 sx={{
                   p: 1.5,
                   borderRadius: "14px",
-                  border: "1px solid rgba(27,94,168,0.1)",
+                  border: "1px solid rgba(11,31,58,0.1)",
                   bgcolor: "var(--kd-surface)",
                 }}
               >
@@ -294,7 +294,7 @@ function DriverDetailSkeleton() {
                 sx={{
                   p: 1.5,
                   borderRadius: "14px",
-                  border: "1px solid rgba(27,94,168,0.1)",
+                  border: "1px solid rgba(11,31,58,0.1)",
                 }}
               >
                 <Skeleton variant="text" width="40%" height={14} />
@@ -345,7 +345,7 @@ function FieldTile({ label, value, icon }) {
         p: { xs: 1.25, sm: 1.5 },
         borderRadius: "14px",
         bgcolor: "var(--kd-surface)",
-        border: "1px solid rgba(27,94,168,0.12)",
+        border: "1px solid rgba(11,31,58,0.12)",
         minWidth: 0,
         width: "100%",
         boxSizing: "border-box",
@@ -461,7 +461,7 @@ function SetupChecklist({ setup, hasBusiness }) {
                 fontWeight: 700,
                 fontSize: "0.68rem",
                 height: 28,
-                bgcolor: ok ? "rgba(27,94,168,0.1)" : "rgba(30,40,88,0.06)",
+                bgcolor: ok ? "rgba(11,31,58,0.1)" : "rgba(11,31,58,0.06)",
                 color: ok ? primaryDark : textMuted,
               }}
             />
@@ -855,7 +855,7 @@ export default function DriverDetailPage() {
                     height: { xs: 120, sm: 140 },
                     borderRadius: "16px",
                     overflow: "hidden",
-                    border: "1px solid rgba(27,94,168,0.14)",
+                    border: "1px solid rgba(11,31,58,0.14)",
                     cursor: "pointer",
                     bgcolor: "var(--kd-surface)",
                   }}
@@ -958,8 +958,8 @@ export default function DriverDetailPage() {
                       sx={{
                         p: { xs: 1.5, sm: 2 },
                         borderRadius: { xs: "14px", sm: "16px" },
-                        border: "1px solid rgba(27,94,168,0.12)",
-                        bgcolor: "rgba(27,94,168,0.03)",
+                        border: "1px solid rgba(11,31,58,0.12)",
+                        bgcolor: "rgba(11,31,58,0.03)",
                         minWidth: 0,
                       }}
                     >
@@ -1045,7 +1045,7 @@ export default function DriverDetailPage() {
                                 maxWidth: 520,
                                 borderRadius: "12px",
                                 overflow: "hidden",
-                                border: "1px solid rgba(27,94,168,0.12)",
+                                border: "1px solid rgba(11,31,58,0.12)",
                                 bgcolor: "var(--kd-surface)",
                                 cursor: "pointer",
                                 aspectRatio: "16 / 10",
@@ -1143,7 +1143,7 @@ export default function DriverDetailPage() {
                                     p: 1.35,
                                     borderRadius: "12px",
                                     bgcolor: "var(--kd-surface)",
-                                    border: "1px solid rgba(27,94,168,0.12)",
+                                    border: "1px solid rgba(11,31,58,0.12)",
                                     display: "flex",
                                     alignItems: "center",
                                     gap: 1.25,
@@ -1160,7 +1160,7 @@ export default function DriverDetailPage() {
                                       flexShrink: 0,
                                       display: "grid",
                                       placeItems: "center",
-                                      bgcolor: pdf ? "rgba(180,35,24,0.08)" : "rgba(27,94,168,0.08)",
+                                      bgcolor: pdf ? "rgba(180,35,24,0.08)" : "rgba(11,31,58,0.08)",
                                       color: pdf ? "#B42318" : primaryGreen,
                                     }}
                                   >
@@ -1201,8 +1201,8 @@ export default function DriverDetailPage() {
                                         aria-label="View document"
                                         sx={{
                                           color: primaryGreen,
-                                          bgcolor: "rgba(27,94,168,0.08)",
-                                          "&:hover": { bgcolor: "rgba(27,94,168,0.16)" },
+                                          bgcolor: "rgba(11,31,58,0.08)",
+                                          "&:hover": { bgcolor: "rgba(11,31,58,0.16)" },
                                         }}
                                       >
                                         <ViewIcon fontSize="small" />
@@ -1253,7 +1253,7 @@ export default function DriverDetailPage() {
               sx={{
                 width: "100%",
                 height: { xs: "55vh", sm: "65vh" },
-                border: "1px solid rgba(27,94,168,0.12)",
+                border: "1px solid rgba(11,31,58,0.12)",
                 borderRadius: "12px",
                 bgcolor: warmCream,
               }}
@@ -1265,7 +1265,7 @@ export default function DriverDetailPage() {
                 maxHeight: { xs: "55vh", sm: "65vh" },
                 overflow: "auto",
                 borderRadius: "12px",
-                border: "1px solid rgba(27,94,168,0.12)",
+                border: "1px solid rgba(11,31,58,0.12)",
                 bgcolor: warmCream,
                 display: "flex",
                 justifyContent: "center",
@@ -1312,7 +1312,7 @@ export default function DriverDetailPage() {
               maxHeight: { xs: "55vh", sm: "70vh" },
               overflow: "auto",
               borderRadius: "12px",
-              border: "1px solid rgba(27,94,168,0.12)",
+              border: "1px solid rgba(11,31,58,0.12)",
               bgcolor: warmCream,
               display: "flex",
               justifyContent: "center",

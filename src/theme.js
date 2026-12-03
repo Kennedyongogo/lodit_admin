@@ -3,19 +3,19 @@ import { createTheme } from "@mui/material/styles";
 const theme = createTheme({
   palette: {
     primary: {
-      main: "#1B5EA8",
-      light: "#4A8AD4",
-      dark: "#0E3D73",
+      main: "#0B1F3A",
+      light: "#16325A",
+      dark: "#061428",
     },
     secondary: {
-      main: "#f1ea32", // Vihiga yellow as secondary color
-      light: "#f4ef5b", // Lighter variant
-      dark: "#c1bb28", // Darker variant
+      main: "#F15A22",
+      light: "#FF7A45",
+      dark: "#C84412",
     },
     info: {
-      main: "#2491cf", // Vihiga blue
-      light: "#4fa7d9", // Lighter variant
-      dark: "#1b73a5", // Darker variant
+      main: "#16325A",
+      light: "#2B4C7E",
+      dark: "#0B1F3A",
     },
     /*
      * NOTE: keep real color values here (no CSS variables). MUI feeds these
@@ -23,23 +23,23 @@ const theme = createTheme({
      * strings. Dark-mode adjustments for MUI defaults live in index.css.
      */
     background: {
-      default: "#ffffff",
-      paper: "#f9f9f9",
-      dark: "#090909", // Vihiga dark color
+      default: "#FFFFFF",
+      paper: "#F7F9FC",
+      dark: "#061428",
     },
     text: {
-      primary: "#090909", // Using Vihiga dark for text
-      secondary: "#555555",
+      primary: "#0B1F3A",
+      secondary: "rgba(11, 31, 58, 0.72)",
     },
-    // Keep success color for notifications/status indicators
+    // Keep success color aligned with LODIT navy
     success: {
-      main: "#1B5EA8",
-      light: "#4A8AD4",
-      dark: "#0E3D73",
+      main: "#0B1F3A",
+      light: "#16325A",
+      dark: "#061428",
     },
   },
   typography: {
-    fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
+    fontFamily: '"Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
     h1: {
       fontWeight: 500,
     },

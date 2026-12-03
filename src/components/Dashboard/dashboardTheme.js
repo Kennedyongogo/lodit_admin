@@ -35,16 +35,16 @@ export const fadeUp = {
 
 export const cardSx = {
   bgcolor: "var(--kd-surface)",
-  border: "1px solid rgba(27,94,168,0.1)",
+  border: "1px solid rgba(11,31,58,0.1)",
   borderRadius: "20px",
   boxShadow: "0 12px 36px -16px rgba(20,26,58,0.12)",
   overflow: "hidden",
 };
 
 export const barChartBaseSx = {
-  "& .MuiChartsGrid-line": { stroke: "rgba(27,94,168,0.08)" },
-  "& .MuiChartsAxis-line": { stroke: "rgba(27,94,168,0.2)" },
-  "& .MuiChartsAxis-tick": { stroke: "rgba(27,94,168,0.2)" },
+  "& .MuiChartsGrid-line": { stroke: "rgba(11,31,58,0.08)" },
+  "& .MuiChartsAxis-line": { stroke: "rgba(11,31,58,0.2)" },
+  "& .MuiChartsAxis-tick": { stroke: "rgba(11,31,58,0.2)" },
   "& .MuiChartsAxis-tickLabel": { fontFamily: fontBody },
 };
 

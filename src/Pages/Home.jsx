@@ -1,65 +1,1122 @@
-import { Box, Typography } from "@mui/material";
-import { getPortalUser } from "../auth/portalAuth";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { MapContainer, TileLayer, Marker, Polyline, Popup, useMap } from "react-leaflet";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import { motion } from "framer-motion";
+import {
+  Alert,
+  Avatar,
+  Box,
+  Button,
+  Card,
+  Chip,
+  CircularProgress,
+  Divider,
+  IconButton,
+  LinearProgress,
+  Stack,
+  Tooltip,
+  Typography,
+} from "@mui/material";
+import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
+import LocalShippingRoundedIcon from "@mui/icons-material/LocalShippingRounded";
+import PeopleRoundedIcon from "@mui/icons-material/PeopleRounded";
+import PaymentsRoundedIcon from "@mui/icons-material/PaymentsRounded";
+import VerifiedUserRoundedIcon from "@mui/icons-material/VerifiedUserRounded";
+import ReceiptLongRoundedIcon from "@mui/icons-material/ReceiptLongRounded";
+import ReportProblemRoundedIcon from "@mui/icons-material/ReportProblemRounded";
+import StarRoundedIcon from "@mui/icons-material/StarRounded";
+import TrendingUpRoundedIcon from "@mui/icons-material/TrendingUpRounded";
+import SensorsRoundedIcon from "@mui/icons-material/SensorsRounded";
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip as ReTooltip,
+  Legend,
+} from "recharts";
+import { getPortalToken, getPortalUser } from "../auth/portalAuth";
 
 const BRAND = {
   navy: "#0B1F3A",
+  navyDeep: "#071426",
+  navyMid: "#16355F",
   gold: "#F15A22",
-  inkMuted: "rgba(11, 31, 58, 0.72)",
+  green: "#16A34A",
+  blue: "#2563EB",
+  purple: "#7C3AED",
+  cream: "#F4F7FB",
+  inkMuted: "rgba(11, 31, 58, 0.68)",
+  inkSoft: "rgba(11, 31, 58, 0.48)",
+  border: "rgba(11, 31, 58, 0.08)",
+};
+
+const KENYA_CENTER = [-1.2864, 36.8172];
+
+const BASEMAPS = {
+  osm: {
+    label: "Street",
+    url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    attribution: "&copy; OpenStreetMap",
+  },
+  sat: {
+    label: "Satellite",
+    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    attribution: "&copy; Esri",
+  },
+};
+
+function makeVehicleIcon(online) {
+  const bg = online ? "#0B1F3A" : "#64748B";
+  const ring = online ? "rgba(22, 163, 74, 0.28)" : "rgba(100, 116, 139, 0.18)";
+  const dot = online ? "#22C55E" : "#CBD5E1";
+  return L.divIcon({
+    className: "",
+    iconSize: [40, 40],
+    iconAnchor: [20, 20],
+    html: `<div style="position:relative;width:40px;height:40px;border-radius:50%;background:${ring};display:grid;place-items:center;">
+      <div style="width:30px;height:30px;border-radius:50%;background:${bg};border:2.5px solid #fff;box-shadow:0 6px 16px rgba(7,20,38,0.34);display:grid;place-items:center;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="1" y="3" width="15" height="13" rx="2"></rect>
+          <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+          <circle cx="5.5" cy="18.5" r="2.2" fill="#ffffff"></circle>
+          <circle cx="18.5" cy="18.5" r="2.2" fill="#ffffff"></circle>
+        </svg>
+      </div>
+      <span style="position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:${dot};border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.3);"></span>
+    </div>`,
+  });
+}
+
+function makeStopIcon(kind) {
+  const bg = kind === "pickup" ? "#16A34A" : "#F15A22";
+  const text = kind === "pickup" ? "P" : "D";
+  return L.divIcon({
+    className: "",
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+    html: `<div style="width:28px;height:28px;border-radius:50%;background:${bg};color:#fff;font-weight:800;font-size:11px;display:grid;place-items:center;border:2.5px solid #fff;box-shadow:0 4px 12px rgba(7,20,38,0.32);font-family:Inter,sans-serif;">${text}</div>`,
+  });
+}
+
+const pickupIcon = makeStopIcon("pickup");
+const dropoffIcon = makeStopIcon("dropoff");
+const onlineVehicleIcon = makeVehicleIcon(true);
+const offlineVehicleIcon = makeVehicleIcon(false);
+
+function FitOperationsBounds({ drivers, deliveries }) {
+  const map = useMap();
+  const [fitted, setFitted] = useState(false);
+
+  useEffect(() => {
+    if (fitted) return;
+    const pts = [];
+    drivers.forEach((d) => {
+      if (d.latitude != null && d.longitude != null) pts.push([d.latitude, d.longitude]);
+    });
+    deliveries.forEach((del) => {
+      if (del.pickup?.latitude != null && del.pickup?.longitude != null) {
+        pts.push([del.pickup.latitude, del.pickup.longitude]);
+      }
+      if (del.dropoff?.latitude != null && del.dropoff?.longitude != null) {
+        pts.push([del.dropoff.latitude, del.dropoff.longitude]);
+      }
+    });
+    if (pts.length > 0) {
+      map.fitBounds(L.latLngBounds(pts), { padding: [56, 56], maxZoom: 13 });
+      setFitted(true);
+    }
+  }, [drivers, deliveries, fitted, map]);
+
+  return null;
+}
+
+const kes = (v) =>
+  `KES ${Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+
+const cardMotion = (idx = 0) => ({
+  initial: { opacity: 0, y: 12 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.35, delay: Math.min(idx * 0.04, 0.32), ease: "easeOut" },
+});
+
+function KpiCard({ icon, label, value, sub, accent = BRAND.navy, index = 0 }) {
+  return (
+    <motion.div {...cardMotion(index)} style={{ minWidth: 0 }}>
+      <Card
+        elevation={0}
+        sx={{
+          p: 2.25,
+          boxSizing: "border-box",
+          borderRadius: 3.5,
+          border: `1px solid ${BRAND.border}`,
+          bgcolor: "#fff",
+          position: "relative",
+          overflow: "hidden",
+          boxShadow: "0 4px 20px rgba(11, 31, 58, 0.04)",
+          transition: "transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease",
+          "&:hover": {
+            transform: "translateY(-2px)",
+            boxShadow: "0 12px 28px rgba(11, 31, 58, 0.09)",
+            borderColor: `${accent}44`,
+          },
+          "&::before": {
+            content: '""',
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 3,
+            bgcolor: accent,
+            opacity: 0.85,
+          },
+        }}
+      >
+        <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
+          <Typography
+            sx={{
+              fontSize: "0.7rem",
+              fontWeight: 800,
+              textTransform: "uppercase",
+              letterSpacing: "0.07em",
+              color: BRAND.inkSoft,
+            }}
+          >
+            {label}
+          </Typography>
+          <Box
+            sx={{
+              width: 36,
+              height: 36,
+              borderRadius: 2.5,
+              bgcolor: `${accent}14`,
+              color: accent,
+              display: "grid",
+              placeItems: "center",
+              flexShrink: 0,
+            }}
+          >
+            {icon}
+          </Box>
+        </Stack>
+        <Box sx={{ mt: 1.5 }}>
+          <Typography
+            sx={{
+              fontWeight: 800,
+              fontSize: "1.5rem",
+              color: BRAND.navy,
+              lineHeight: 1.12,
+              letterSpacing: "-0.025em",
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            {value}
+          </Typography>
+          {sub ? (
+            <Typography sx={{ fontSize: "0.76rem", color: BRAND.inkMuted, mt: 0.6, lineHeight: 1.4 }}>
+              {sub}
+            </Typography>
+          ) : null}
+        </Box>
+      </Card>
+    </motion.div>
+  );
+}
+
+function SectionCard({ title, subtitle, badge, children, index = 0 }) {
+  return (
+    <motion.div {...cardMotion(index)} style={{ minWidth: 0 }}>
+      <Card
+        elevation={0}
+        sx={{
+          p: 2.5,
+          boxSizing: "border-box",
+          borderRadius: 3.5,
+          border: `1px solid ${BRAND.border}`,
+          bgcolor: "#fff",
+          boxShadow: "0 4px 20px rgba(11, 31, 58, 0.04)",
+          transition: "box-shadow 0.2s ease",
+          "&:hover": { boxShadow: "0 10px 28px rgba(11, 31, 58, 0.07)" },
+        }}
+      >
+        <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1} sx={{ mb: 2 }}>
+          <Box>
+            <Typography sx={{ fontWeight: 800, color: BRAND.navy, fontSize: "0.98rem", letterSpacing: "-0.01em" }}>
+              {title}
+            </Typography>
+            {subtitle ? (
+              <Typography sx={{ fontSize: "0.78rem", color: BRAND.inkMuted, mt: 0.2 }}>
+                {subtitle}
+              </Typography>
+            ) : null}
+          </Box>
+          {badge ? (
+            <Chip
+              size="small"
+              label={badge}
+              sx={{
+                height: 22,
+                fontSize: "0.68rem",
+                fontWeight: 800,
+                bgcolor: "rgba(11,31,58,0.06)",
+                color: BRAND.navy,
+              }}
+            />
+          ) : null}
+        </Stack>
+        {children}
+      </Card>
+    </motion.div>
+  );
+}
+
+function ProgressRow({ label, valuePct, detail, color = BRAND.navy }) {
+  return (
+    <Box>
+      <Stack direction="row" justifyContent="space-between" alignItems="baseline" sx={{ mb: 0.6 }}>
+        <Typography sx={{ fontSize: "0.82rem", fontWeight: 700, color: BRAND.navy }}>
+          {label}
+        </Typography>
+        <Typography sx={{ fontSize: "0.76rem", fontWeight: 700, color: BRAND.inkMuted, fontVariantNumeric: "tabular-nums" }}>
+          {detail} · <Box component="span" sx={{ color }}>{valuePct}%</Box>
+        </Typography>
+      </Stack>
+      <LinearProgress
+        variant="determinate"
+        value={Math.min(100, Math.max(0, valuePct))}
+        sx={{
+          height: 8,
+          borderRadius: 999,
+          bgcolor: "rgba(11,31,58,0.07)",
+          "& .MuiLinearProgress-bar": {
+            bgcolor: color,
+            borderRadius: 999,
+            transition: "transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)",
+          },
+        }}
+      />
+    </Box>
+  );
+}
+
+const STATUS_STYLE = {
+  completed: { label: "Completed", color: "#15803d" },
+  in_transit: { label: "In transit", color: "#1d4ed8" },
+  confirmed: { label: "Confirmed", color: "#0369a1" },
+  pending_payment: { label: "Awaiting payment", color: "#b45309" },
+  cancelled: { label: "Cancelled", color: "#b91c1c" },
+};
+
+const STAGE_LABEL = {
+  assigned: "Assigned",
+  picked_up: "Picked up",
+  in_transit: "In transit",
+  delivered: "Delivered",
+  failed: "Failed",
+};
+
+const TOOLTIP_STYLE = {
+  borderRadius: 12,
+  border: "1px solid rgba(11,31,58,0.1)",
+  boxShadow: "0 12px 28px rgba(7,20,38,0.14)",
+  fontSize: "0.78rem",
+  fontWeight: 600,
 };
 
 export default function Home() {
   const user = getPortalUser();
-  const firstName = String(user?.full_name || "there").trim().split(/\s+/)[0] || "there";
+  const firstName = String(user?.full_name || "Admin").trim().split(/\s+/)[0] || "Admin";
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+  const [basemap, setBasemap] = useState("osm");
+  const [lastUpdated, setLastUpdated] = useState(null);
+
+  const loadOverview = useCallback(async (isManual = false) => {
+    if (isManual) setRefreshing(true);
+    try {
+      const token = getPortalToken();
+      const res = await fetch("/api/admin/operations-overview?no_cache=true", {
+        headers: {
+          Accept: "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        throw new Error(json.message || "Could not load LODIT operations overview");
+      }
+      setData(json.data);
+      setLastUpdated(new Date());
+      setError("");
+    } catch (err) {
+      setError(err.message || "Network error");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadOverview();
+    const timer = setInterval(() => loadOverview(false), 15000);
+    return () => clearInterval(timer);
+  }, [loadOverview]);
+
+  const drivers = useMemo(() => data?.map?.drivers || [], [data]);
+  const activeDeliveries = useMemo(() => data?.map?.active_deliveries || [], [data]);
+  const kpis = data?.kpis || {};
+  const charts = data?.charts || {};
+  const topDrivers = data?.top_drivers || [];
+  const recentBookings = data?.recent_bookings || [];
+
+  const activeTile = BASEMAPS[basemap] || BASEMAPS.osm;
 
   return (
     <Box
       sx={{
-        minHeight: "calc(100dvh - 120px)",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        textAlign: "center",
-        px: 2,
-        py: 6,
+        flex: 1,
+        width: "100%",
+        height: "100%",
+        minHeight: 0,
+        bgcolor: BRAND.cream,
+        display: "grid",
+        gridTemplateColumns: { xs: "1fr", lg: "1fr 1fr" },
+        gridTemplateRows: { xs: "auto 1fr", lg: "1fr" },
+        overflow: { xs: "auto", lg: "hidden" },
       }}
     >
-      <Typography
+      {/* LEFT HALF (lg+): Live General Operations Map */}
+      <Box
         sx={{
-          fontSize: "0.72rem",
-          fontWeight: 800,
-          letterSpacing: "0.14em",
-          textTransform: "uppercase",
-          color: BRAND.gold,
-          mb: 1.25,
+          position: "relative",
+          width: "100%",
+          height: { xs: "52vh", lg: "100%" },
+          minHeight: { xs: 380, lg: 0 },
+          p: { xs: 1.5, lg: 2.5 },
+          pb: { xs: 1.5, lg: 3 },
+          boxSizing: "border-box",
+          bgcolor: BRAND.cream,
         }}
       >
-        Admin portal
-      </Typography>
-      <Typography
-        component="h1"
+        <Box
+          sx={{
+            position: "relative",
+            width: "100%",
+            height: "100%",
+            borderRadius: 4,
+            overflow: "hidden",
+            border: `1px solid ${BRAND.border}`,
+            boxShadow: "0 14px 36px rgba(11, 31, 58, 0.1)",
+            bgcolor: "#dfe8f2",
+          }}
+        >
+          <MapContainer
+            center={KENYA_CENTER}
+            zoom={11}
+            zoomControl={false}
+            style={{ width: "100%", height: "100%" }}
+            scrollWheelZoom
+          >
+            <TileLayer url={activeTile.url} attribution={activeTile.attribution} />
+            <FitOperationsBounds drivers={drivers} deliveries={activeDeliveries} />
+
+            {/* Active delivery routes + pickup/dropoff pins */}
+            {activeDeliveries.map((del) => {
+              const positions =
+                del.geometry?.type === "LineString"
+                  ? del.geometry.coordinates.map(([lng, lat]) => [lat, lng])
+                  : [];
+              return (
+                <React.Fragment key={del.delivery_id}>
+                  {positions.length >= 2 ? (
+                    <>
+                      <Polyline
+                        positions={positions}
+                        pathOptions={{ color: "#ffffff", weight: 7.5, opacity: 0.7 }}
+                      />
+                      <Polyline
+                        positions={positions}
+                        pathOptions={{ color: BRAND.gold, weight: 4.2, opacity: 0.95 }}
+                      />
+                    </>
+                  ) : null}
+                  {del.pickup?.latitude != null && del.pickup?.longitude != null ? (
+                    <Marker position={[del.pickup.latitude, del.pickup.longitude]} icon={pickupIcon}>
+                      <Popup>
+                        <div className="lodit-popup-badge lodit-popup-badge--pickup">
+                          Pickup · {del.booking_number}
+                        </div>
+                        <div className="lodit-popup-title">{del.pickup.address}</div>
+                        <div className="lodit-popup-meta">
+                          Customer: {del.customer_name} · Driver: {del.driver?.full_name || "Unassigned"}
+                        </div>
+                        <div className="lodit-popup-meta">
+                          Status: {STAGE_LABEL[del.status] || del.status} · {kes(del.total_amount)}
+                        </div>
+                      </Popup>
+                    </Marker>
+                  ) : null}
+                  {del.dropoff?.latitude != null && del.dropoff?.longitude != null ? (
+                    <Marker position={[del.dropoff.latitude, del.dropoff.longitude]} icon={dropoffIcon}>
+                      <Popup>
+                        <div className="lodit-popup-badge lodit-popup-badge--dropoff">
+                          Drop-off · {del.booking_number}
+                        </div>
+                        <div className="lodit-popup-title">{del.dropoff.address}</div>
+                        <div className="lodit-popup-meta">
+                          Driver: {del.driver?.full_name || "Unassigned"}{" "}
+                          {del.vehicle_reg ? `(${del.vehicle_reg})` : ""}
+                        </div>
+                      </Popup>
+                    </Marker>
+                  ) : null}
+                </React.Fragment>
+              );
+            })}
+
+            {/* Vehicle markers for drivers */}
+            {drivers.map((driver) => (
+              <Marker
+                key={driver.id}
+                position={[driver.latitude, driver.longitude]}
+                icon={driver.online ? onlineVehicleIcon : offlineVehicleIcon}
+              >
+                <Popup>
+                  <div className="lodit-popup-badge lodit-popup-badge--driver">
+                    {driver.online ? "Online vehicle" : "Last seen vehicle"}
+                  </div>
+                  <div className="lodit-popup-title">{driver.full_name}</div>
+                  {driver.vehicle ? (
+                    <div className="lodit-popup-meta">
+                      {driver.vehicle.make || driver.vehicle.vehicle_type} {driver.vehicle.model || ""} ·{" "}
+                      {driver.vehicle.registration_number}
+                    </div>
+                  ) : null}
+                  <div className="lodit-popup-meta">
+                    Status: {driver.verification_status}
+                    {driver.rating_avg ? ` · ★ ${driver.rating_avg}` : ""}
+                  </div>
+                </Popup>
+              </Marker>
+            ))}
+          </MapContainer>
+
+          {/* Floating top-left HUD */}
+          <Box
+            sx={{
+              position: "absolute",
+              top: 14,
+              left: 14,
+              zIndex: 500,
+              maxWidth: "calc(100% - 172px)",
+              px: 1.5,
+              py: 0.9,
+              borderRadius: 999,
+              bgcolor: "rgba(255, 255, 255, 0.94)",
+              backdropFilter: "blur(12px)",
+              border: `1px solid ${BRAND.border}`,
+              boxShadow: "0 10px 28px rgba(7,20,38,0.14)",
+            }}
+          >
+            <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" useFlexGap>
+              <Stack direction="row" alignItems="center" spacing={0.65}>
+                <SensorsRoundedIcon sx={{ color: BRAND.green, fontSize: 18 }} />
+                <Typography sx={{ fontWeight: 800, fontSize: "0.84rem", color: BRAND.navy }}>
+                  Live Fleet Map
+                </Typography>
+              </Stack>
+              <Chip
+                size="small"
+                label={`${kpis.online_drivers ?? 0} online`}
+                sx={{
+                  bgcolor: "rgba(22,163,74,0.12)",
+                  color: "#15803d",
+                  fontWeight: 800,
+                  height: 22,
+                  fontSize: "0.7rem",
+                }}
+              />
+              <Chip
+                size="small"
+                label={`${activeDeliveries.length} routes`}
+                sx={{
+                  bgcolor: "rgba(241,90,34,0.12)",
+                  color: "#c2410c",
+                  fontWeight: 800,
+                  height: 22,
+                  fontSize: "0.7rem",
+                }}
+              />
+              <Tooltip title="Refresh live data">
+                <IconButton
+                  size="small"
+                  onClick={() => loadOverview(true)}
+                  disabled={refreshing}
+                  sx={{
+                    color: BRAND.navy,
+                    width: 26,
+                    height: 26,
+                    bgcolor: "rgba(11,31,58,0.06)",
+                    transition: "transform 0.3s ease",
+                    transform: refreshing ? "rotate(180deg)" : "none",
+                    "&:hover": { bgcolor: "rgba(11,31,58,0.12)" },
+                  }}
+                >
+                  <RefreshRoundedIcon sx={{ fontSize: 16 }} />
+                </IconButton>
+              </Tooltip>
+            </Stack>
+          </Box>
+
+          {/* Floating top-right basemap switcher */}
+          <Stack
+            direction="row"
+            spacing={0.5}
+            sx={{
+              position: "absolute",
+              top: 14,
+              right: 14,
+              zIndex: 500,
+              p: 0.5,
+              borderRadius: 999,
+              bgcolor: "rgba(255,255,255,0.94)",
+              backdropFilter: "blur(12px)",
+              boxShadow: "0 10px 28px rgba(7,20,38,0.14)",
+              border: `1px solid ${BRAND.border}`,
+            }}
+          >
+            {Object.entries(BASEMAPS).map(([key, item]) => (
+              <Button
+                key={key}
+                size="small"
+                onClick={() => setBasemap(key)}
+                sx={{
+                  minWidth: 0,
+                  px: 1.4,
+                  py: 0.4,
+                  borderRadius: 999,
+                  textTransform: "none",
+                  fontWeight: 700,
+                  fontSize: "0.73rem",
+                  transition: "all 0.18s ease",
+                  bgcolor: basemap === key ? BRAND.navy : "transparent",
+                  color: basemap === key ? "#fff" : BRAND.navy,
+                  "&:hover": { bgcolor: basemap === key ? BRAND.navyMid : "rgba(11,31,58,0.06)" },
+                }}
+              >
+                {item.label}
+              </Button>
+            ))}
+          </Stack>
+
+          {/* Floating bottom-left legend */}
+          <Stack
+            direction="row"
+            spacing={1.5}
+            alignItems="center"
+            sx={{
+              position: "absolute",
+              bottom: 14,
+              left: 14,
+              zIndex: 500,
+              px: 1.5,
+              py: 0.75,
+              borderRadius: 999,
+              bgcolor: "rgba(255,255,255,0.92)",
+              backdropFilter: "blur(10px)",
+              border: `1px solid ${BRAND.border}`,
+              boxShadow: "0 8px 20px rgba(7,20,38,0.12)",
+            }}
+          >
+            <Stack direction="row" spacing={0.6} alignItems="center">
+              <Box sx={{ width: 9, height: 9, borderRadius: "50%", bgcolor: BRAND.green }} />
+              <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: BRAND.navy }}>Online</Typography>
+            </Stack>
+            <Stack direction="row" spacing={0.6} alignItems="center">
+              <Box sx={{ width: 9, height: 9, borderRadius: "50%", bgcolor: "#64748B" }} />
+              <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: BRAND.navy }}>Last seen</Typography>
+            </Stack>
+            <Stack direction="row" spacing={0.6} alignItems="center">
+              <Box sx={{ width: 14, height: 3, borderRadius: 999, bgcolor: BRAND.gold }} />
+              <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: BRAND.navy }}>Active route</Typography>
+            </Stack>
+          </Stack>
+        </Box>
+      </Box>
+
+      {/* RIGHT HALF (lg+): Scrollable Operations Statistics & Analytics */}
+      <Box
         sx={{
-          fontWeight: 800,
-          fontSize: { xs: "2rem", sm: "2.6rem" },
-          letterSpacing: "-0.04em",
-          lineHeight: 1.15,
-          color: BRAND.navy,
-          mb: 1.5,
+          width: "100%",
+          minWidth: 0,
+          height: { lg: "100%" },
+          minHeight: 0,
+          overflowY: { lg: "auto" },
+          px: { xs: 2, sm: 3 },
+          pt: { xs: 1.5, lg: 2.5 },
+          pb: 8,
+          boxSizing: "border-box",
         }}
       >
-        Welcome, {firstName}
-      </Typography>
-      <Typography
-        sx={{
-          maxWidth: 460,
-          color: BRAND.inkMuted,
-          fontSize: { xs: "1rem", sm: "1.08rem" },
-          lineHeight: 1.55,
-          fontWeight: 500,
-        }}
-      >
-        You&apos;re signed in to LODIT. Use Users to manage accounts, or Settings to update your profile.
-      </Typography>
+        {/* Executive Hero Banner */}
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
+          <Box
+            sx={{
+              mb: 3,
+              p: { xs: 2.25, sm: 2.75 },
+              borderRadius: 4,
+              color: "#fff",
+              background: `linear-gradient(135deg, ${BRAND.navyDeep} 0%, ${BRAND.navy} 55%, ${BRAND.navyMid} 100%)`,
+              boxShadow: "0 16px 36px rgba(7, 20, 38, 0.18)",
+              position: "relative",
+              overflow: "hidden",
+              "&::after": {
+                content: '""',
+                position: "absolute",
+                top: -60,
+                right: -40,
+                width: 220,
+                height: 220,
+                borderRadius: "50%",
+                background: "radial-gradient(circle, rgba(241,90,34,0.28) 0%, rgba(241,90,34,0) 70%)",
+                pointerEvents: "none",
+              },
+            }}
+          >
+            <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1} sx={{ mb: 1 }}>
+              <Chip
+                size="small"
+                label="LIVE OPERATIONS CENTER"
+                sx={{
+                  height: 22,
+                  fontSize: "0.66rem",
+                  fontWeight: 800,
+                  letterSpacing: "0.08em",
+                  bgcolor: "rgba(34, 197, 94, 0.18)",
+                  color: "#86efac",
+                  border: "1px solid rgba(34, 197, 94, 0.3)",
+                }}
+              />
+              {lastUpdated ? (
+                <Typography sx={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.68)", fontWeight: 600 }}>
+                  Updated {lastUpdated.toLocaleTimeString()}
+                </Typography>
+              ) : null}
+            </Stack>
+            <Typography sx={{ fontWeight: 800, fontSize: { xs: "1.3rem", sm: "1.55rem" }, letterSpacing: "-0.02em" }}>
+              Welcome back, {firstName}
+            </Typography>
+            <Typography sx={{ color: "rgba(255,255,255,0.74)", fontSize: "0.84rem", mt: 0.4 }}>
+              Real-time fleet telemetry, M-Pesa collections, VAT invoicing, and cargo insurance across LODIT.
+            </Typography>
+            <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{ mt: 2 }}>
+              <Chip
+                size="small"
+                label={`Collection: ${kpis.collection_rate_pct ?? 0}%`}
+                sx={{ bgcolor: "rgba(255,255,255,0.12)", color: "#fff", fontWeight: 700, fontSize: "0.72rem" }}
+              />
+              <Chip
+                size="small"
+                label={`Completion: ${kpis.completion_rate_pct ?? 0}%`}
+                sx={{ bgcolor: "rgba(255,255,255,0.12)", color: "#fff", fontWeight: 700, fontSize: "0.72rem" }}
+              />
+              <Chip
+                size="small"
+                label={`Insured: ${kpis.insurance_adoption_pct ?? 0}%`}
+                sx={{ bgcolor: "rgba(241,90,34,0.28)", color: "#fed7aa", fontWeight: 700, fontSize: "0.72rem" }}
+              />
+            </Stack>
+          </Box>
+        </motion.div>
+
+        {error ? (
+          <Alert severity="error" sx={{ mb: 3, borderRadius: 3 }}>
+            {error}
+          </Alert>
+        ) : null}
+
+        {loading && !data ? (
+          <Box sx={{ py: 10, display: "grid", placeItems: "center" }}>
+            <CircularProgress />
+          </Box>
+        ) : (
+          <Stack spacing={3}>
+            {/* 1. KPI Cards Grid */}
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" },
+                gap: 2.25,
+              }}
+            >
+              <KpiCard
+                index={0}
+                icon={<PaymentsRoundedIcon fontSize="small" />}
+                label="Total Revenue (GMV)"
+                value={kes(kpis.total_revenue_kes)}
+                sub={`Paid: ${kes(kpis.paid_revenue_kes)} · Unpaid: ${kes(kpis.unpaid_revenue_kes)}`}
+                accent={BRAND.green}
+              />
+              <KpiCard
+                index={1}
+                icon={<LocalShippingRoundedIcon fontSize="small" />}
+                label="Total Bookings"
+                value={kpis.total_bookings ?? 0}
+                sub={`${kpis.completed_bookings ?? 0} completed · ${kpis.in_transit_bookings ?? 0} in transit`}
+                accent={BRAND.navy}
+              />
+              <KpiCard
+                index={2}
+                icon={<PeopleRoundedIcon fontSize="small" />}
+                label="Fleet & Drivers"
+                value={`${kpis.verified_drivers ?? 0} / ${kpis.total_drivers ?? 0}`}
+                sub={`${kpis.online_drivers ?? 0} online · ${kpis.total_vehicles ?? 0} vehicles · ${kpis.total_customers ?? 0} customers`}
+                accent={BRAND.blue}
+              />
+              <KpiCard
+                index={3}
+                icon={<VerifiedUserRoundedIcon fontSize="small" />}
+                label="Cargo Insurance"
+                value={`${kpis.insured_bookings ?? 0} bookings`}
+                sub={`Covered: ${kes(kpis.total_insured_value_kes)} · Premiums: ${kes(kpis.total_insurance_premium_kes)}`}
+                accent={BRAND.purple}
+              />
+              <KpiCard
+                index={4}
+                icon={<TrendingUpRoundedIcon fontSize="small" />}
+                label="Avg Booking Value"
+                value={kes(kpis.avg_booking_value_kes)}
+                sub={`Completion rate: ${kpis.completion_rate_pct ?? 0}%`}
+                accent={BRAND.gold}
+              />
+              <KpiCard
+                index={5}
+                icon={<ReceiptLongRoundedIcon fontSize="small" />}
+                label="VAT Collected (16%)"
+                value={kes(kpis.total_vat_kes)}
+                sub="From issued eTIMS invoices"
+                accent={BRAND.navyMid}
+              />
+              <KpiCard
+                index={6}
+                icon={<ReportProblemRoundedIcon fontSize="small" />}
+                label="Disputes & Claims"
+                value={`${kpis.open_disputes ?? 0} open`}
+                sub={`${kpis.total_disputes ?? 0} total reports filed`}
+                accent="#dc2626"
+              />
+              <KpiCard
+                index={7}
+                icon={<StarRoundedIcon fontSize="small" />}
+                label="Avg Driver Rating"
+                value={kpis.avg_driver_rating ? `${kpis.avg_driver_rating} / 5` : "—"}
+                sub={`${kpis.total_reviews ?? 0} customer reviews`}
+                accent="#d97706"
+              />
+            </Box>
+
+            {/* 2. 14-Day Revenue & Bookings Trend */}
+            <SectionCard
+              index={4}
+              title="14-Day Revenue & Collections Trend"
+              subtitle="Daily booked value vs M-Pesa paid collections (KES)"
+              badge="14 DAYS"
+            >
+              <Box sx={{ width: "100%", height: 260 }}>
+                <ResponsiveContainer>
+                  <AreaChart data={charts.daily_trend || []} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor={BRAND.navy} stopOpacity={0.26} />
+                        <stop offset="95%" stopColor={BRAND.navy} stopOpacity={0.02} />
+                      </linearGradient>
+                      <linearGradient id="paidGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor={BRAND.green} stopOpacity={0.3} />
+                        <stop offset="95%" stopColor={BRAND.green} stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(11,31,58,0.07)" />
+                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: BRAND.inkSoft }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 11, fill: BRAND.inkSoft }} axisLine={false} tickLine={false} />
+                    <ReTooltip contentStyle={TOOLTIP_STYLE} formatter={(val) => kes(val)} />
+                    <Legend wrapperStyle={{ fontSize: "0.78rem" }} />
+                    <Area type="monotone" dataKey="revenue" name="Booked (KES)" stroke={BRAND.navy} fill="url(#revGrad)" strokeWidth={2.5} />
+                    <Area type="monotone" dataKey="paid" name="Paid (KES)" stroke={BRAND.green} fill="url(#paidGrad)" strokeWidth={2.5} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </Box>
+            </SectionCard>
+
+            {/* 3. Booking Status Mix + Operational Health */}
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", xl: "minmax(0, 1fr) minmax(0, 1.15fr)" },
+                gap: 2.5,
+              }}
+            >
+              <SectionCard index={5} title="Booking Status Mix" subtitle="All bookings by current status">
+                <Box sx={{ width: "100%", height: 240 }}>
+                  {(charts.by_booking_status || []).length === 0 ? (
+                    <Box sx={{ height: "100%", display: "grid", placeItems: "center" }}>
+                      <Typography sx={{ color: BRAND.inkSoft, fontSize: "0.86rem" }}>No bookings yet</Typography>
+                    </Box>
+                  ) : (
+                    <ResponsiveContainer>
+                      <PieChart>
+                        <Pie
+                          data={charts.by_booking_status}
+                          dataKey="value"
+                          nameKey="name"
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={52}
+                          outerRadius={82}
+                          paddingAngle={4}
+                        >
+                          {charts.by_booking_status.map((entry) => (
+                            <Cell key={entry.name} fill={entry.color} />
+                          ))}
+                        </Pie>
+                        <ReTooltip contentStyle={TOOLTIP_STYLE} />
+                        <Legend wrapperStyle={{ fontSize: "0.76rem" }} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  )}
+                </Box>
+              </SectionCard>
+
+              <SectionCard index={6} title="Operational Health" subtitle="Conversion, verification & lifecycle rates">
+                <Stack spacing={1.75}>
+                  <ProgressRow
+                    label="Payment collection"
+                    valuePct={kpis.collection_rate_pct ?? 0}
+                    detail={`${kes(kpis.paid_revenue_kes)} / ${kes(kpis.total_revenue_kes)}`}
+                    color={BRAND.green}
+                  />
+                  <ProgressRow
+                    label="Booking completion"
+                    valuePct={kpis.completion_rate_pct ?? 0}
+                    detail={`${kpis.completed_bookings ?? 0} / ${kpis.total_bookings ?? 0}`}
+                    color={BRAND.blue}
+                  />
+                  <ProgressRow
+                    label="Driver verification"
+                    valuePct={
+                      kpis.total_drivers ? Math.round((kpis.verified_drivers / kpis.total_drivers) * 100) : 0
+                    }
+                    detail={`${kpis.verified_drivers ?? 0} / ${kpis.total_drivers ?? 0} verified`}
+                    color={BRAND.navy}
+                  />
+                  <ProgressRow
+                    label="Cargo insurance"
+                    valuePct={kpis.insurance_adoption_pct ?? 0}
+                    detail={`${kpis.insured_bookings ?? 0} / ${kpis.total_bookings ?? 0} insured`}
+                    color={BRAND.purple}
+                  />
+                  <Divider />
+                  <Stack direction="row" spacing={0.75} useFlexGap flexWrap="wrap">
+                    {(charts.by_delivery_status || []).map((st) => (
+                      <Chip
+                        key={st.stage}
+                        size="small"
+                        label={`${STAGE_LABEL[st.stage] || st.stage}: ${st.count}`}
+                        sx={{
+                          fontWeight: 700,
+                          fontSize: "0.72rem",
+                          bgcolor: "rgba(11,31,58,0.06)",
+                          color: BRAND.navy,
+                        }}
+                      />
+                    ))}
+                  </Stack>
+                </Stack>
+              </SectionCard>
+            </Box>
+
+            {/* 4. Fleet & Bookings by Vehicle Type */}
+            <SectionCard
+              index={7}
+              title="Fleet & Bookings by Vehicle Type"
+              subtitle="Registered vehicles vs bookings completed per category"
+              badge="FLEET MIX"
+            >
+              <Box sx={{ width: "100%", height: 240 }}>
+                {(charts.by_vehicle_type || []).length === 0 ? (
+                  <Box sx={{ height: "100%", display: "grid", placeItems: "center" }}>
+                    <Typography sx={{ color: BRAND.inkSoft, fontSize: "0.86rem" }}>No vehicle data yet</Typography>
+                  </Box>
+                ) : (
+                  <ResponsiveContainer>
+                    <BarChart data={charts.by_vehicle_type} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(11,31,58,0.07)" />
+                      <XAxis dataKey="name" tick={{ fontSize: 11, fill: BRAND.inkSoft }} axisLine={false} tickLine={false} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: BRAND.inkSoft }} axisLine={false} tickLine={false} />
+                      <ReTooltip contentStyle={TOOLTIP_STYLE} />
+                      <Legend wrapperStyle={{ fontSize: "0.78rem" }} />
+                      <Bar dataKey="vehicles" name="Vehicles" fill={BRAND.navy} radius={[8, 8, 0, 0]} maxBarSize={38} />
+                      <Bar dataKey="bookings" name="Bookings" fill={BRAND.gold} radius={[8, 8, 0, 0]} maxBarSize={38} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </Box>
+            </SectionCard>
+
+            {/* 5. Top Drivers & Recent Bookings */}
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", xl: "minmax(0, 1fr) minmax(0, 1.25fr)" },
+                gap: 2.5,
+              }}
+            >
+              <SectionCard index={8} title="Top Drivers" subtitle="Ranked by completed deliveries & rating">
+                {topDrivers.length === 0 ? (
+                  <Typography sx={{ color: BRAND.inkSoft, fontSize: "0.86rem" }}>No drivers registered yet.</Typography>
+                ) : (
+                  <Stack spacing={1.25}>
+                    {topDrivers.map((d) => (
+                      <Stack
+                        key={d.id}
+                        direction="row"
+                        alignItems="center"
+                        justifyContent="space-between"
+                        spacing={1.25}
+                        sx={{
+                          p: 1.35,
+                          borderRadius: 2.5,
+                          bgcolor: BRAND.cream,
+                          border: `1px solid ${BRAND.border}`,
+                          transition: "background-color 0.15s ease",
+                          "&:hover": { bgcolor: "rgba(11,31,58,0.04)" },
+                        }}
+                      >
+                        <Stack direction="row" spacing={1.25} alignItems="center" sx={{ minWidth: 0 }}>
+                          <Avatar
+                            sx={{
+                              width: 34,
+                              height: 34,
+                              fontSize: "0.8rem",
+                              fontWeight: 800,
+                              bgcolor: d.online ? BRAND.navy : "#94a3b8",
+                            }}
+                          >
+                            {(d.full_name || "D").slice(0, 2).toUpperCase()}
+                          </Avatar>
+                          <Box sx={{ minWidth: 0 }}>
+                            <Stack direction="row" spacing={0.75} alignItems="center">
+                              <Box
+                                sx={{
+                                  width: 8,
+                                  height: 8,
+                                  borderRadius: "50%",
+                                  bgcolor: d.online ? BRAND.green : "#94a3b8",
+                                  flexShrink: 0,
+                                }}
+                              />
+                              <Typography sx={{ fontWeight: 700, fontSize: "0.86rem", color: BRAND.navy }} noWrap>
+                                {d.full_name}
+                              </Typography>
+                            </Stack>
+                            <Typography sx={{ fontSize: "0.74rem", color: BRAND.inkMuted }}>
+                              {d.completed_deliveries} delivered · {d.verification_status}
+                            </Typography>
+                          </Box>
+                        </Stack>
+                        <Chip
+                          size="small"
+                          label={d.rating_avg ? `★ ${d.rating_avg}` : "New"}
+                          sx={{ fontWeight: 800, fontSize: "0.72rem", bgcolor: "rgba(217,119,6,0.12)", color: "#b45309" }}
+                        />
+                      </Stack>
+                    ))}
+                  </Stack>
+                )}
+              </SectionCard>
+
+              <SectionCard index={9} title="Recent Bookings" subtitle="Latest customer shipments">
+                {recentBookings.length === 0 ? (
+                  <Typography sx={{ color: BRAND.inkSoft, fontSize: "0.86rem" }}>No bookings yet.</Typography>
+                ) : (
+                  <Stack spacing={1.25}>
+                    {recentBookings.map((b) => {
+                      const st = STATUS_STYLE[b.status] || { label: b.status, color: BRAND.navy };
+                      return (
+                        <Box
+                          key={b.id}
+                          sx={{
+                            p: 1.4,
+                            borderRadius: 2.5,
+                            bgcolor: BRAND.cream,
+                            border: `1px solid ${BRAND.border}`,
+                            transition: "background-color 0.15s ease",
+                            "&:hover": { bgcolor: "rgba(11,31,58,0.04)" },
+                          }}
+                        >
+                          <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+                            <Typography sx={{ fontWeight: 800, fontSize: "0.84rem", color: BRAND.navy }} noWrap>
+                              {b.booking_number} · {b.customer_name}
+                            </Typography>
+                            <Typography
+                              sx={{
+                                fontWeight: 800,
+                                fontSize: "0.86rem",
+                                color: BRAND.navy,
+                                whiteSpace: "nowrap",
+                                fontVariantNumeric: "tabular-nums",
+                              }}
+                            >
+                              {kes(b.total_amount)}
+                            </Typography>
+                          </Stack>
+                          <Typography sx={{ fontSize: "0.76rem", color: BRAND.inkMuted, mt: 0.3 }} noWrap>
+                            {b.pickup} → {b.dropoff}
+                          </Typography>
+                          <Stack direction="row" spacing={0.75} sx={{ mt: 0.85 }} flexWrap="wrap" useFlexGap>
+                            <Chip
+                              size="small"
+                              label={st.label}
+                              sx={{ height: 22, fontSize: "0.68rem", fontWeight: 800, bgcolor: `${st.color}18`, color: st.color }}
+                            />
+                            <Chip
+                              size="small"
+                              label={b.paid ? "Paid" : "Unpaid"}
+                              sx={{
+                                height: 22,
+                                fontSize: "0.68rem",
+                                fontWeight: 800,
+                                bgcolor: b.paid ? "rgba(22,163,74,0.12)" : "rgba(220,38,38,0.1)",
+                                color: b.paid ? "#15803d" : "#dc2626",
+                              }}
+                            />
+                            {b.insured ? (
+                              <Chip
+                                size="small"
+                                label="Insured"
+                                sx={{ height: 22, fontSize: "0.68rem", fontWeight: 800, bgcolor: "rgba(124,58,237,0.12)", color: BRAND.purple }}
+                              />
+                            ) : null}
+                          </Stack>
+                        </Box>
+                      );
+                    })}
+                  </Stack>
+                )}
+              </SectionCard>
+            </Box>
+          </Stack>
+        )}
+      </Box>
     </Box>
   );
 }
