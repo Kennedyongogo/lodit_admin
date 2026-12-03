@@ -23,6 +23,7 @@ import {
   Menu as MenuIcon,
   PeopleAltRounded,
   SettingsRounded,
+  SupportAgentRounded,
 } from "@mui/icons-material";
 import { useLocation, useNavigate } from "react-router-dom";
 import { clearPortalSession, getPortalUser } from "../auth/portalAuth";
@@ -51,6 +52,7 @@ function initialsFromName(name = "") {
 const NAV_ITEMS = [
   { label: "Home", icon: <HomeRounded />, route: "/home" },
   { label: "Users", icon: <PeopleAltRounded />, route: "/users" },
+  { label: "Support", icon: <SupportAgentRounded />, route: "/support" },
   { label: "Settings", icon: <SettingsRounded />, route: "/settings" },
 ];
 

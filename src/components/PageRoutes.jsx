@@ -8,6 +8,7 @@ import { canOpenPath, homeForRole } from "../auth/roleAccess";
 
 const Home = lazy(() => import("../Pages/Home"));
 const Settings = lazy(() => import("../Pages/Settings"));
+const Support = lazy(() => import("../Pages/Support"));
 const UsersTable = lazy(() => import("./Users/UsersTable"));
 const DriverDetailPage = lazy(() => import("./Users/DriverDetailPage"));
 
@@ -24,6 +25,7 @@ function PageRoutes() {
   const location = useLocation();
   const [user, setUser] = useState(() => readStoredUser());
   const home = homeForRole(user?.role);
+  const flushTop = location.pathname === "/support";
   const compactTop =
     location.pathname === "/users" ||
     location.pathname.startsWith("/users/") ||
@@ -75,7 +77,7 @@ function PageRoutes() {
           display: "flex",
           flexDirection: "column",
           px: 0,
-          pt: compactTop ? { xs: 9.5, sm: 10 } : { xs: 11, sm: 12 },
+          pt: flushTop ? { xs: 8, sm: 9 } : compactTop ? { xs: 9.5, sm: 10 } : { xs: 11, sm: 12 },
           pb: 0,
           overflow: "hidden",
           boxSizing: "border-box",
@@ -85,6 +87,7 @@ function PageRoutes() {
           <Suspense fallback={<PageFallback />}>
             <Routes>
               <Route path="home" element={<Home />} />
+              <Route path="support" element={<Support />} />
               <Route path="users/create" element={<Navigate to="/users" replace />} />
               <Route path="users/drivers/:id" element={<DriverDetailPage />} />
               <Route path="users" element={<UsersTable />} />

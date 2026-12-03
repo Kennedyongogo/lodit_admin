@@ -12,13 +12,10 @@ import {
   Chip,
   CircularProgress,
   Divider,
-  IconButton,
   LinearProgress,
   Stack,
-  Tooltip,
   Typography,
 } from "@mui/material";
-import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import LocalShippingRoundedIcon from "@mui/icons-material/LocalShippingRounded";
 import PeopleRoundedIcon from "@mui/icons-material/PeopleRounded";
 import PaymentsRoundedIcon from "@mui/icons-material/PaymentsRounded";
@@ -28,6 +25,8 @@ import ReportProblemRoundedIcon from "@mui/icons-material/ReportProblemRounded";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import TrendingUpRoundedIcon from "@mui/icons-material/TrendingUpRounded";
 import SensorsRoundedIcon from "@mui/icons-material/SensorsRounded";
+import MapRoundedIcon from "@mui/icons-material/MapRounded";
+import SatelliteAltRoundedIcon from "@mui/icons-material/SatelliteAltRounded";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -336,13 +335,11 @@ export default function Home() {
   const firstName = String(user?.full_name || "Admin").trim().split(/\s+/)[0] || "Admin";
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [basemap, setBasemap] = useState("osm");
   const [lastUpdated, setLastUpdated] = useState(null);
 
-  const loadOverview = useCallback(async (isManual = false) => {
-    if (isManual) setRefreshing(true);
+  const loadOverview = useCallback(async () => {
     try {
       const token = getPortalToken();
       const res = await fetch("/api/admin/operations-overview?no_cache=true", {
@@ -362,13 +359,12 @@ export default function Home() {
       setError(err.message || "Network error");
     } finally {
       setLoading(false);
-      setRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
     loadOverview();
-    const timer = setInterval(() => loadOverview(false), 15000);
+    const timer = setInterval(() => loadOverview(), 15000);
     return () => clearInterval(timer);
   }, [loadOverview]);
 
@@ -518,77 +514,66 @@ export default function Home() {
               top: 14,
               left: 14,
               zIndex: 500,
-              maxWidth: "calc(100% - 172px)",
-              px: 1.5,
-              py: 0.9,
+              maxWidth: { xs: "calc(100% - 28px)", md: "calc(100% - 172px)" },
+              px: { xs: 1.25, sm: 1.5 },
+              py: { xs: 0.7, sm: 0.9 },
               borderRadius: 999,
               bgcolor: "rgba(255, 255, 255, 0.94)",
               backdropFilter: "blur(12px)",
               border: `1px solid ${BRAND.border}`,
               boxShadow: "0 10px 28px rgba(7,20,38,0.14)",
+              overflowX: "auto",
+              scrollbarWidth: "none",
+              "&::-webkit-scrollbar": { display: "none" },
             }}
           >
-            <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" useFlexGap>
-              <Stack direction="row" alignItems="center" spacing={0.65}>
-                <SensorsRoundedIcon sx={{ color: BRAND.green, fontSize: 18 }} />
-                <Typography sx={{ fontWeight: 800, fontSize: "0.84rem", color: BRAND.navy }}>
-                  Live Fleet Map
+            <Stack direction="row" alignItems="center" spacing={{ xs: 0.75, sm: 1 }} flexWrap="nowrap">
+              <Stack direction="row" alignItems="center" spacing={0.55} sx={{ flexShrink: 0 }}>
+                <SensorsRoundedIcon sx={{ color: BRAND.green, fontSize: { xs: 16, sm: 18 } }} />
+                <Typography sx={{ fontWeight: 800, fontSize: { xs: "0.78rem", sm: "0.84rem" }, color: BRAND.navy, whiteSpace: "nowrap" }}>
+                  Live Fleet
+                  <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}> Map</Box>
                 </Typography>
               </Stack>
               <Chip
                 size="small"
                 label={`${kpis.online_drivers ?? 0} online`}
                 sx={{
+                  flexShrink: 0,
                   bgcolor: "rgba(22,163,74,0.12)",
                   color: "#15803d",
                   fontWeight: 800,
                   height: 22,
-                  fontSize: "0.7rem",
+                  fontSize: { xs: "0.68rem", sm: "0.7rem" },
                 }}
               />
               <Chip
                 size="small"
                 label={`${activeDeliveries.length} routes`}
                 sx={{
+                  flexShrink: 0,
                   bgcolor: "rgba(241,90,34,0.12)",
                   color: "#c2410c",
                   fontWeight: 800,
                   height: 22,
-                  fontSize: "0.7rem",
+                  fontSize: { xs: "0.68rem", sm: "0.7rem" },
                 }}
               />
-              <Tooltip title="Refresh live data">
-                <IconButton
-                  size="small"
-                  onClick={() => loadOverview(true)}
-                  disabled={refreshing}
-                  sx={{
-                    color: BRAND.navy,
-                    width: 26,
-                    height: 26,
-                    bgcolor: "rgba(11,31,58,0.06)",
-                    transition: "transform 0.3s ease",
-                    transform: refreshing ? "rotate(180deg)" : "none",
-                    "&:hover": { bgcolor: "rgba(11,31,58,0.12)" },
-                  }}
-                >
-                  <RefreshRoundedIcon sx={{ fontSize: 16 }} />
-                </IconButton>
-              </Tooltip>
             </Stack>
           </Box>
 
-          {/* Floating top-right basemap switcher */}
+          {/* Floating basemap switcher (bottom-right vertical on small screens, top-right horizontal on md+) */}
           <Stack
-            direction="row"
+            direction={{ xs: "column", md: "row" }}
             spacing={0.5}
             sx={{
               position: "absolute",
-              top: 14,
+              top: { xs: "auto", md: 14 },
+              bottom: { xs: 14, md: "auto" },
               right: 14,
               zIndex: 500,
               p: 0.5,
-              borderRadius: 999,
+              borderRadius: { xs: 3, md: 999 },
               bgcolor: "rgba(255,255,255,0.94)",
               backdropFilter: "blur(12px)",
               boxShadow: "0 10px 28px rgba(7,20,38,0.14)",
@@ -599,11 +584,14 @@ export default function Home() {
               <Button
                 key={key}
                 size="small"
+                aria-label={item.label}
                 onClick={() => setBasemap(key)}
                 sx={{
-                  minWidth: 0,
-                  px: 1.4,
-                  py: 0.4,
+                  minWidth: { xs: 34, md: 0 },
+                  width: { xs: 34, md: "auto" },
+                  height: { xs: 34, md: "auto" },
+                  px: { xs: 0, md: 1.4 },
+                  py: { xs: 0, md: 0.4 },
                   borderRadius: 999,
                   textTransform: "none",
                   fontWeight: 700,
@@ -614,7 +602,16 @@ export default function Home() {
                   "&:hover": { bgcolor: basemap === key ? BRAND.navyMid : "rgba(11,31,58,0.06)" },
                 }}
               >
-                {item.label}
+                <Box component="span" sx={{ display: { xs: "inline-flex", md: "none" }, alignItems: "center" }}>
+                  {key === "osm" ? (
+                    <MapRoundedIcon sx={{ fontSize: 18 }} />
+                  ) : (
+                    <SatelliteAltRoundedIcon sx={{ fontSize: 18 }} />
+                  )}
+                </Box>
+                <Box component="span" sx={{ display: { xs: "none", md: "inline" } }}>
+                  {item.label}
+                </Box>
               </Button>
             ))}
           </Stack>
