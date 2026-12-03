@@ -399,6 +399,7 @@ export default function Home() {
           height: { xs: "52vh", lg: "100%" },
           minHeight: { xs: 380, lg: 0 },
           p: { xs: 1.5, lg: 2.5 },
+          pt: { xs: 0.75, lg: 1 },
           pb: { xs: 1.5, lg: 3 },
           boxSizing: "border-box",
           bgcolor: BRAND.cream,
@@ -660,7 +661,7 @@ export default function Home() {
           minHeight: 0,
           overflowY: { lg: "auto" },
           px: { xs: 2, sm: 3 },
-          pt: { xs: 1.5, lg: 2.5 },
+          pt: { xs: 0.75, lg: 1 },
           pb: 8,
           boxSizing: "border-box",
         }}

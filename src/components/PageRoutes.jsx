@@ -27,6 +27,7 @@ function PageRoutes() {
   const home = homeForRole(user?.role);
   const flushTop = location.pathname === "/support";
   const compactTop =
+    location.pathname === "/home" ||
     location.pathname === "/users" ||
     location.pathname.startsWith("/users/") ||
     location.pathname === "/settings";
