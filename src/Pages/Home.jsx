@@ -33,9 +33,16 @@ import {
   Area,
   BarChart,
   Bar,
+  ComposedChart,
+  Line,
   PieChart,
   Pie,
   Cell,
+  RadarChart,
+  Radar,
+  PolarGrid,
+  PolarAngleAxis,
+  PolarRadiusAxis,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -374,6 +381,47 @@ export default function Home() {
   const charts = data?.charts || {};
   const topDrivers = data?.top_drivers || [];
   const recentBookings = data?.recent_bookings || [];
+
+  const dailyBookingsSeries = useMemo(
+    () =>
+      (charts.daily_trend || []).map((d) => ({
+        ...d,
+        collection_pct: d.revenue > 0 ? Math.round((d.paid / d.revenue) * 100) : 0,
+      })),
+    [charts.daily_trend]
+  );
+
+  const deliveryStageSeries = useMemo(
+    () =>
+      (charts.by_delivery_status || []).map((st, idx) => ({
+        stage: STAGE_LABEL[st.stage] || st.stage,
+        count: Number(st.count || 0),
+        color: [BRAND.blue, BRAND.navy, BRAND.gold, BRAND.purple, BRAND.green, "#dc2626"][idx % 6],
+      })),
+    [charts.by_delivery_status]
+  );
+
+  const revenueSplitSeries = useMemo(() => {
+    const items = [
+      { name: "Paid Revenue", value: Number(kpis.paid_revenue_kes || 0), color: BRAND.green },
+      { name: "Unpaid Revenue", value: Number(kpis.unpaid_revenue_kes || 0), color: "#dc2626" },
+      { name: "VAT (16%)", value: Number(kpis.total_vat_kes || 0), color: BRAND.navyMid },
+      { name: "Insurance Premiums", value: Number(kpis.total_insurance_premium_kes || 0), color: BRAND.purple },
+    ];
+    return items.filter((item) => item.value > 0);
+  }, [kpis.paid_revenue_kes, kpis.unpaid_revenue_kes, kpis.total_vat_kes, kpis.total_insurance_premium_kes]);
+
+  const healthRadarSeries = useMemo(() => {
+    const verifiedPct = kpis.total_drivers ? Math.round((kpis.verified_drivers / kpis.total_drivers) * 100) : 0;
+    const onlinePct = kpis.total_drivers ? Math.round((kpis.online_drivers / kpis.total_drivers) * 100) : 0;
+    return [
+      { metric: "Collection", value: Number(kpis.collection_rate_pct || 0) },
+      { metric: "Completion", value: Number(kpis.completion_rate_pct || 0) },
+      { metric: "Verified", value: verifiedPct },
+      { metric: "Online Fleet", value: onlinePct },
+      { metric: "Insured", value: Number(kpis.insurance_adoption_pct || 0) },
+    ];
+  }, [kpis]);
 
   const activeTile = BASEMAPS[basemap] || BASEMAPS.osm;
 
@@ -964,6 +1012,133 @@ export default function Home() {
                       <Legend wrapperStyle={{ fontSize: "0.78rem" }} />
                       <Bar dataKey="vehicles" name="Vehicles" fill={BRAND.navy} radius={[8, 8, 0, 0]} maxBarSize={38} />
                       <Bar dataKey="bookings" name="Bookings" fill={BRAND.gold} radius={[8, 8, 0, 0]} maxBarSize={38} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </Box>
+            </SectionCard>
+
+            {/* 4b. Daily Bookings Volume & Collection Rate */}
+            <SectionCard
+              index={8}
+              title="14-Day Bookings Volume & Collection Rate"
+              subtitle="Daily order count alongside M-Pesa collection percentage"
+              badge="ORDER VELOCITY"
+            >
+              <Box sx={{ width: "100%", height: 250 }}>
+                <ResponsiveContainer>
+                  <ComposedChart data={dailyBookingsSeries} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(11,31,58,0.07)" />
+                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: BRAND.inkSoft }} axisLine={false} tickLine={false} />
+                    <YAxis yAxisId="left" allowDecimals={false} tick={{ fontSize: 11, fill: BRAND.inkSoft }} axisLine={false} tickLine={false} />
+                    <YAxis yAxisId="right" orientation="right" domain={[0, 100]} unit="%" tick={{ fontSize: 11, fill: BRAND.inkSoft }} axisLine={false} tickLine={false} />
+                    <ReTooltip
+                      contentStyle={TOOLTIP_STYLE}
+                      formatter={(val, name) => (name === "Collection %" ? `${val}%` : val)}
+                    />
+                    <Legend wrapperStyle={{ fontSize: "0.78rem" }} />
+                    <Bar yAxisId="left" dataKey="bookings" name="Bookings" fill={BRAND.blue} radius={[6, 6, 0, 0]} maxBarSize={28} />
+                    <Line yAxisId="right" type="monotone" dataKey="collection_pct" name="Collection %" stroke={BRAND.gold} strokeWidth={2.5} dot={{ r: 3 }} />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </Box>
+            </SectionCard>
+
+            {/* 4c. Revenue Breakdown & Operations Health Radar */}
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", xl: "repeat(2, minmax(0, 1fr))" },
+                gap: 2.5,
+              }}
+            >
+              <SectionCard
+                index={9}
+                title="Revenue & Collections Split"
+                subtitle="Paid vs unpaid GMV, VAT, and insurance premiums (KES)"
+                badge="FINANCE"
+              >
+                <Box sx={{ width: "100%", height: 250 }}>
+                  {revenueSplitSeries.length === 0 ? (
+                    <Box sx={{ height: "100%", display: "grid", placeItems: "center" }}>
+                      <Typography sx={{ color: BRAND.inkSoft, fontSize: "0.86rem" }}>No financial data yet</Typography>
+                    </Box>
+                  ) : (
+                    <ResponsiveContainer>
+                      <PieChart>
+                        <Pie
+                          data={revenueSplitSeries}
+                          dataKey="value"
+                          nameKey="name"
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={50}
+                          outerRadius={82}
+                          paddingAngle={3}
+                        >
+                          {revenueSplitSeries.map((entry) => (
+                            <Cell key={entry.name} fill={entry.color} />
+                          ))}
+                        </Pie>
+                        <ReTooltip contentStyle={TOOLTIP_STYLE} formatter={(val) => kes(val)} />
+                        <Legend wrapperStyle={{ fontSize: "0.75rem" }} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  )}
+                </Box>
+              </SectionCard>
+
+              <SectionCard
+                index={10}
+                title="Operations Health Radar"
+                subtitle="Key platform performance rates (%)"
+                badge="SCOREBOARD"
+              >
+                <Box sx={{ width: "100%", height: 250 }}>
+                  <ResponsiveContainer>
+                    <RadarChart data={healthRadarSeries} outerRadius="72%">
+                      <PolarGrid stroke="rgba(11,31,58,0.12)" />
+                      <PolarAngleAxis dataKey="metric" tick={{ fontSize: 11, fill: BRAND.inkMuted, fontWeight: 700 }} />
+                      <PolarRadiusAxis angle={90} domain={[0, 100]} tick={{ fontSize: 10, fill: BRAND.inkSoft }} />
+                      <Radar
+                        name="Performance %"
+                        dataKey="value"
+                        stroke={BRAND.gold}
+                        fill={BRAND.gold}
+                        fillOpacity={0.28}
+                        strokeWidth={2}
+                      />
+                      <ReTooltip contentStyle={TOOLTIP_STYLE} formatter={(val) => `${val}%`} />
+                    </RadarChart>
+                  </ResponsiveContainer>
+                </Box>
+              </SectionCard>
+            </Box>
+
+            {/* 4d. Delivery Lifecycle Pipeline */}
+            <SectionCard
+              index={11}
+              title="Delivery Lifecycle Pipeline"
+              subtitle="Distribution of deliveries across dispatch stages"
+              badge="FULFILLMENT"
+            >
+              <Box sx={{ width: "100%", height: Math.max(200, deliveryStageSeries.length * 42) }}>
+                {deliveryStageSeries.length === 0 ? (
+                  <Box sx={{ height: "100%", display: "grid", placeItems: "center" }}>
+                    <Typography sx={{ color: BRAND.inkSoft, fontSize: "0.86rem" }}>No deliveries recorded yet</Typography>
+                  </Box>
+                ) : (
+                  <ResponsiveContainer>
+                    <BarChart data={deliveryStageSeries} layout="vertical" margin={{ top: 6, right: 20, left: 12, bottom: 6 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(11,31,58,0.07)" horizontal={false} />
+                      <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: BRAND.inkSoft }} axisLine={false} tickLine={false} />
+                      <YAxis type="category" dataKey="stage" width={110} tick={{ fontSize: 11, fill: BRAND.navy, fontWeight: 600 }} axisLine={false} tickLine={false} />
+                      <ReTooltip contentStyle={TOOLTIP_STYLE} />
+                      <Bar dataKey="count" name="Deliveries" radius={[0, 8, 8, 0]} maxBarSize={24}>
+                        {deliveryStageSeries.map((entry) => (
+                          <Cell key={entry.stage} fill={entry.color} />
+                        ))}
+                      </Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 )}

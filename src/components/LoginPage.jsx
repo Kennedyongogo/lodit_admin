@@ -49,6 +49,71 @@ const BRAND = {
 const LOGO_SRC = "/lodit_logo.png";
 const HERO_VIDEO_SRC = "/videos/lodit-login-logistics.mp4";
 
+/**
+ * Full-bleed login background video.
+ * - Navy backdrop shows instantly; the video fades in only once it is actually playing
+ *   (no blank frame, no poster image swap).
+ * - preload="metadata" so the page does not wait on the full file.
+ * - Skipped entirely when the browser asks for data saving.
+ */
+function LoginVideoBackground() {
+  const videoRef = useRef(null);
+  const [videoReady, setVideoReady] = useState(false);
+  const saveData =
+    typeof navigator !== "undefined" && Boolean(navigator.connection?.saveData);
+
+  useEffect(() => {
+    if (saveData) return undefined;
+    const video = videoRef.current;
+    if (!video) return undefined;
+
+    const tryPlay = () => {
+      const playPromise = video.play();
+      if (playPromise?.catch) playPromise.catch(() => {});
+    };
+    const handlePlaying = () => setVideoReady(true);
+
+    if (video.readyState >= 2) tryPlay();
+    video.addEventListener("loadeddata", tryPlay);
+    video.addEventListener("canplay", tryPlay);
+    video.addEventListener("playing", handlePlaying);
+
+    return () => {
+      video.removeEventListener("loadeddata", tryPlay);
+      video.removeEventListener("canplay", tryPlay);
+      video.removeEventListener("playing", handlePlaying);
+    };
+  }, [saveData]);
+
+  if (saveData) return null;
+
+  return (
+    <Box
+      component="video"
+      ref={videoRef}
+      src={HERO_VIDEO_SRC}
+      muted
+      loop
+      playsInline
+      autoPlay
+      preload="metadata"
+      sx={{
+        position: "absolute",
+        inset: 0,
+        width: "100%",
+        height: "100%",
+        objectFit: "cover",
+        objectPosition: "center",
+        display: "block",
+        border: 0,
+        pointerEvents: "none",
+        opacity: videoReady ? 1 : 0,
+        transition: "opacity 0.35s ease",
+      }}
+    />
+  );
+}
+
 const fontBody = '"Plus Jakarta Sans", "Open Sans", system-ui, sans-serif';
 
 const ADMIN_PORTAL_LOGIN_BLOCKED_ROLES = ["student"];
@@ -447,26 +512,7 @@ export default function LoginPage() {
             overflow: "hidden",
           }}
         >
-          <Box
-            component="video"
-            src={HERO_VIDEO_SRC}
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="auto"
-            sx={{
-              position: "absolute",
-              inset: 0,
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              objectPosition: "center",
-              display: "block",
-              border: 0,
-              pointerEvents: "none",
-            }}
-          />
+          <LoginVideoBackground />
           <Box
             sx={{
               position: "absolute",
