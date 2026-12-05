@@ -51,9 +51,8 @@ const HERO_VIDEO_SRC = "/videos/lodit-admin-login-city.mp4";
 
 /**
  * Full-bleed login background video.
- * - Navy backdrop shows instantly; the video fades in only once it is actually playing
- *   (no blank frame, no poster image swap).
- * - preload="metadata" so the page does not wait on the full file.
+ * - Navy backdrop shows instantly; the video fades in once it is playing.
+ * - preload="auto" + index.html <link rel="preload"> so it starts first in deploy.
  * - Skipped entirely when the browser asks for data saving.
  */
 function LoginVideoBackground() {
@@ -64,6 +63,19 @@ function LoginVideoBackground() {
 
   useEffect(() => {
     if (saveData) return undefined;
+
+    const existing = document.querySelector(`link[data-lodit-admin-video="1"]`);
+    if (!existing) {
+      const link = document.createElement("link");
+      link.rel = "preload";
+      link.as = "video";
+      link.href = HERO_VIDEO_SRC;
+      link.type = "video/mp4";
+      link.setAttribute("fetchpriority", "high");
+      link.setAttribute("data-lodit-admin-video", "1");
+      document.head.appendChild(link);
+    }
+
     const video = videoRef.current;
     if (!video) return undefined;
 
@@ -96,7 +108,7 @@ function LoginVideoBackground() {
       loop
       playsInline
       autoPlay
-      preload="metadata"
+      preload="auto"
       sx={{
         position: "absolute",
         inset: 0,
