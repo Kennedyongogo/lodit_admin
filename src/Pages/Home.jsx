@@ -710,7 +710,7 @@ export default function Home() {
           overflowY: { lg: "auto" },
           px: { xs: 2, sm: 3 },
           pt: { xs: 0.75, lg: 1 },
-          pb: 8,
+          pb: 4,
           boxSizing: "border-box",
         }}
       >

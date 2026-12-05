@@ -1076,6 +1076,18 @@ export default function DriverDetailPage() {
                           <InfoGrid
                             items={[
                               {
+                                label: "Rate per km",
+                                value: formatMoney(cost.rate_per_km),
+                              },
+                              {
+                                label: "Loading fee",
+                                value: formatMoney(cost.loading_fee),
+                              },
+                              {
+                                label: "Offloading fee",
+                                value: formatMoney(cost.offloading_fee),
+                              },
+                              {
                                 label: "Fuel consumption (km/L)",
                                 value:
                                   cost.fuel_consumption_km_per_liter != null

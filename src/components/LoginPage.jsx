@@ -47,7 +47,7 @@ const BRAND = {
 };
 
 const LOGO_SRC = "/lodit_logo.png";
-const HERO_VIDEO_SRC = "/videos/lodit-login-logistics.mp4";
+const HERO_VIDEO_SRC = "/videos/lodit-admin-login-city.mp4";
 
 /**
  * Full-bleed login background video.
