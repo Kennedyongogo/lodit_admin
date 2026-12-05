@@ -47,12 +47,13 @@ const BRAND = {
 };
 
 const LOGO_SRC = "/lodit_logo.png";
+/** Keep in sync with index.html poster preload. */
 const HERO_VIDEO_SRC = "/videos/lodit-admin-login-city.mp4";
+const HERO_POSTER_SRC = "/videos/lodit-admin-login-city-poster.jpg";
 
 /**
  * Full-bleed login background video.
- * - Navy backdrop shows instantly; the video fades in once it is playing.
- * - preload="auto" + index.html <link rel="preload"> so it starts first in deploy.
+ * - Poster paints instantly (preloaded in index.html); video fades in when playing.
  * - Skipped entirely when the browser asks for data saving.
  */
 function LoginVideoBackground() {
@@ -63,18 +64,6 @@ function LoginVideoBackground() {
 
   useEffect(() => {
     if (saveData) return undefined;
-
-    const existing = document.querySelector(`link[data-lodit-admin-video="1"]`);
-    if (!existing) {
-      const link = document.createElement("link");
-      link.rel = "preload";
-      link.as = "video";
-      link.href = HERO_VIDEO_SRC;
-      link.type = "video/mp4";
-      link.setAttribute("fetchpriority", "high");
-      link.setAttribute("data-lodit-admin-video", "1");
-      document.head.appendChild(link);
-    }
 
     const video = videoRef.current;
     if (!video) return undefined;
@@ -97,32 +86,58 @@ function LoginVideoBackground() {
     };
   }, [saveData]);
 
-  if (saveData) return null;
-
   return (
     <Box
-      component="video"
-      ref={videoRef}
-      src={HERO_VIDEO_SRC}
-      muted
-      loop
-      playsInline
-      autoPlay
-      preload="auto"
       sx={{
         position: "absolute",
         inset: 0,
-        width: "100%",
-        height: "100%",
-        objectFit: "cover",
-        objectPosition: "center",
-        display: "block",
-        border: 0,
+        bgcolor: BRAND.navyDeep,
         pointerEvents: "none",
-        opacity: videoReady ? 1 : 0,
-        transition: "opacity 0.35s ease",
       }}
-    />
+    >
+      <Box
+        component="img"
+        src={HERO_POSTER_SRC}
+        alt=""
+        aria-hidden
+        sx={{
+          position: "absolute",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+          objectFit: "cover",
+          objectPosition: "center",
+          display: "block",
+          opacity: videoReady ? 0 : 1,
+          transition: "opacity 0.35s ease",
+        }}
+      />
+      {!saveData ? (
+        <Box
+          component="video"
+          ref={videoRef}
+          src={HERO_VIDEO_SRC}
+          poster={HERO_POSTER_SRC}
+          muted
+          loop
+          playsInline
+          autoPlay
+          preload="auto"
+          sx={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            objectPosition: "center",
+            display: "block",
+            border: 0,
+            opacity: videoReady ? 1 : 0,
+            transition: "opacity 0.35s ease",
+          }}
+        />
+      ) : null}
+    </Box>
   );
 }
 
