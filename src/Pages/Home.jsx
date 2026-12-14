@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { MapContainer, TileLayer, Marker, Polyline, Popup, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Polyline, Popup, useMap, useMapEvents, CircleMarker } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { spiderfyDrivers } from "../utils/spiderfyDrivers";
 import { motion } from "framer-motion";
 import {
   Alert,
@@ -143,6 +144,109 @@ function FitOperationsBounds({ drivers, deliveries }) {
   }, [drivers, deliveries, fitted, map]);
 
   return null;
+}
+
+/** Fan out stacked drivers (Uber-style spiderfy) so each pin is selectable. */
+function SpiderfiedDriverMarkers({ drivers }) {
+  const map = useMap();
+  const [layoutTick, setLayoutTick] = useState(0);
+
+  useMapEvents({
+    zoomend: () => setLayoutTick((n) => n + 1),
+    moveend: () => setLayoutTick((n) => n + 1),
+  });
+
+  const items = useMemo(
+    () => spiderfyDrivers(map, drivers),
+    // layoutTick forces recompute when zoom/pan changes pixel→latlng offsets
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [map, drivers, layoutTick]
+  );
+
+  const hubs = useMemo(() => {
+    const seen = new Set();
+    const list = [];
+    for (const item of items) {
+      if (!item.spidered || !item.hub) continue;
+      const key = `${item.hub[0].toFixed(6)},${item.hub[1].toFixed(6)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      list.push({ key, position: item.hub, count: item.groupSize });
+    }
+    return list;
+  }, [items]);
+
+  return (
+    <>
+      {hubs.map((hub) => (
+        <CircleMarker
+          key={`hub-${hub.key}`}
+          center={hub.position}
+          radius={5}
+          pathOptions={{
+            color: "#fff",
+            weight: 2,
+            fillColor: BRAND.navy,
+            fillOpacity: 0.85,
+          }}
+        >
+          <Popup>
+            <div className="lodit-popup-badge lodit-popup-badge--driver">Shared location</div>
+            <div className="lodit-popup-title">{hub.count} vehicles here</div>
+            <div className="lodit-popup-meta">Pins are fanned out so each driver can be selected.</div>
+          </Popup>
+        </CircleMarker>
+      ))}
+
+      {items.map((item) => {
+        const { driver } = item;
+        return (
+          <React.Fragment key={driver.id}>
+            {item.spidered ? (
+              <Polyline
+                positions={[item.hub, item.position]}
+                pathOptions={{
+                  color: BRAND.navyMid,
+                  weight: 1.5,
+                  opacity: 0.45,
+                  dashArray: "3 5",
+                }}
+                interactive={false}
+              />
+            ) : null}
+            <Marker
+              position={item.position}
+              icon={driver.online ? onlineVehicleIcon : offlineVehicleIcon}
+              zIndexOffset={item.spidered ? 200 + (item.spiderIndex || 0) : 100}
+            >
+              <Popup>
+                <div className="lodit-popup-badge lodit-popup-badge--driver">
+                  {driver.online ? "Online vehicle" : "Last seen vehicle"}
+                  {item.spidered ? ` · ${item.spiderIndex}/${item.groupSize}` : ""}
+                </div>
+                <div className="lodit-popup-title">{driver.full_name}</div>
+                {driver.vehicle ? (
+                  <div className="lodit-popup-meta">
+                    {driver.vehicle.make || driver.vehicle.vehicle_type} {driver.vehicle.model || ""} ·{" "}
+                    {driver.vehicle.registration_number}
+                  </div>
+                ) : null}
+                <div className="lodit-popup-meta">
+                  Status: {driver.verification_status}
+                  {driver.rating_avg ? ` · ★ ${driver.rating_avg}` : ""}
+                </div>
+                {item.spidered ? (
+                  <div className="lodit-popup-meta">
+                    {item.groupSize} drivers at this GPS — fanned out for selection
+                  </div>
+                ) : null}
+              </Popup>
+            </Marker>
+          </React.Fragment>
+        );
+      })}
+    </>
+  );
 }
 
 const kes = (v) =>
@@ -529,31 +633,8 @@ export default function Home() {
               );
             })}
 
-            {/* Vehicle markers for drivers */}
-            {drivers.map((driver) => (
-              <Marker
-                key={driver.id}
-                position={[driver.latitude, driver.longitude]}
-                icon={driver.online ? onlineVehicleIcon : offlineVehicleIcon}
-              >
-                <Popup>
-                  <div className="lodit-popup-badge lodit-popup-badge--driver">
-                    {driver.online ? "Online vehicle" : "Last seen vehicle"}
-                  </div>
-                  <div className="lodit-popup-title">{driver.full_name}</div>
-                  {driver.vehicle ? (
-                    <div className="lodit-popup-meta">
-                      {driver.vehicle.make || driver.vehicle.vehicle_type} {driver.vehicle.model || ""} ·{" "}
-                      {driver.vehicle.registration_number}
-                    </div>
-                  ) : null}
-                  <div className="lodit-popup-meta">
-                    Status: {driver.verification_status}
-                    {driver.rating_avg ? ` · ★ ${driver.rating_avg}` : ""}
-                  </div>
-                </Popup>
-              </Marker>
-            ))}
+            {/* Vehicle markers — spiderfy when GPS coincides (Uber-style) */}
+            <SpiderfiedDriverMarkers drivers={drivers} />
           </MapContainer>
 
           {/* Floating top-left HUD */}

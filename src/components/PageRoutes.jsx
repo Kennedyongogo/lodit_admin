@@ -9,6 +9,7 @@ import { canOpenPath, homeForRole } from "../auth/roleAccess";
 const Home = lazy(() => import("../Pages/Home"));
 const Settings = lazy(() => import("../Pages/Settings"));
 const Support = lazy(() => import("../Pages/Support"));
+const Finance = lazy(() => import("../Pages/Finance"));
 const UsersTable = lazy(() => import("./Users/UsersTable"));
 const DriverDetailPage = lazy(() => import("./Users/DriverDetailPage"));
 
@@ -30,7 +31,8 @@ function PageRoutes() {
     location.pathname === "/home" ||
     location.pathname === "/users" ||
     location.pathname.startsWith("/users/") ||
-    location.pathname === "/settings";
+    location.pathname === "/settings" ||
+    location.pathname === "/finance";
 
   useEffect(() => {
     if (!user) {
@@ -89,6 +91,7 @@ function PageRoutes() {
             <Routes>
               <Route path="home" element={<Home />} />
               <Route path="support" element={<Support />} />
+              <Route path="finance" element={<Finance />} />
               <Route path="users/create" element={<Navigate to="/users" replace />} />
               <Route path="users/drivers/:id" element={<DriverDetailPage />} />
               <Route path="users" element={<UsersTable />} />

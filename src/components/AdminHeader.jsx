@@ -17,6 +17,7 @@ import {
   Typography,
 } from "@mui/material";
 import {
+  AccountBalanceWalletRounded,
   Close,
   HomeRounded,
   LogoutRounded,
@@ -52,6 +53,7 @@ function initialsFromName(name = "") {
 const NAV_ITEMS = [
   { label: "Home", icon: <HomeRounded />, route: "/home" },
   { label: "Users", icon: <PeopleAltRounded />, route: "/users" },
+  { label: "Finance", icon: <AccountBalanceWalletRounded />, route: "/finance" },
   { label: "Support", icon: <SupportAgentRounded />, route: "/support" },
   { label: "Settings", icon: <SettingsRounded />, route: "/settings" },
 ];
@@ -99,6 +101,7 @@ export default function AdminHeader({ setUser }) {
     const path = location.pathname || "/";
     if (path === "/home" || path === "/") return "/home";
     if (path.startsWith("/users")) return "/users";
+    if (path.startsWith("/finance")) return "/finance";
     if (path.startsWith("/settings")) return "/settings";
     return path;
   }, [location.pathname]);
