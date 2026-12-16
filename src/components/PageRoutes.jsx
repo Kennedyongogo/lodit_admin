@@ -10,6 +10,7 @@ const Home = lazy(() => import("../Pages/Home"));
 const Settings = lazy(() => import("../Pages/Settings"));
 const Support = lazy(() => import("../Pages/Support"));
 const Finance = lazy(() => import("../Pages/Finance"));
+const Operations = lazy(() => import("../Pages/Operations"));
 const UsersTable = lazy(() => import("./Users/UsersTable"));
 const DriverDetailPage = lazy(() => import("./Users/DriverDetailPage"));
 
@@ -26,7 +27,7 @@ function PageRoutes() {
   const location = useLocation();
   const [user, setUser] = useState(() => readStoredUser());
   const home = homeForRole(user?.role);
-  const flushTop = location.pathname === "/support";
+  const flushTop = location.pathname === "/support" || location.pathname === "/operations";
   const compactTop =
     location.pathname === "/home" ||
     location.pathname === "/users" ||
@@ -91,6 +92,7 @@ function PageRoutes() {
             <Routes>
               <Route path="home" element={<Home />} />
               <Route path="support" element={<Support />} />
+              <Route path="operations" element={<Operations />} />
               <Route path="finance" element={<Finance />} />
               <Route path="users/create" element={<Navigate to="/users" replace />} />
               <Route path="users/drivers/:id" element={<DriverDetailPage />} />

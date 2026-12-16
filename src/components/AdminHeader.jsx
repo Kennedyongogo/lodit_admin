@@ -20,6 +20,7 @@ import {
   AccountBalanceWalletRounded,
   Close,
   HomeRounded,
+  LocalShippingRounded,
   LogoutRounded,
   Menu as MenuIcon,
   PeopleAltRounded,
@@ -54,6 +55,7 @@ const NAV_ITEMS = [
   { label: "Home", icon: <HomeRounded />, route: "/home" },
   { label: "Users", icon: <PeopleAltRounded />, route: "/users" },
   { label: "Finance", icon: <AccountBalanceWalletRounded />, route: "/finance" },
+  { label: "Operations", icon: <LocalShippingRounded />, route: "/operations" },
   { label: "Support", icon: <SupportAgentRounded />, route: "/support" },
   { label: "Settings", icon: <SettingsRounded />, route: "/settings" },
 ];
@@ -102,6 +104,8 @@ export default function AdminHeader({ setUser }) {
     if (path === "/home" || path === "/") return "/home";
     if (path.startsWith("/users")) return "/users";
     if (path.startsWith("/finance")) return "/finance";
+    if (path.startsWith("/operations")) return "/operations";
+    if (path.startsWith("/support")) return "/support";
     if (path.startsWith("/settings")) return "/settings";
     return path;
   }, [location.pathname]);

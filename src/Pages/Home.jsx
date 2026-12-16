@@ -11,9 +11,9 @@ import {
   Button,
   Card,
   Chip,
-  CircularProgress,
   Divider,
   LinearProgress,
+  Skeleton,
   Stack,
   Typography,
 } from "@mui/material";
@@ -441,6 +441,169 @@ const TOOLTIP_STYLE = {
   fontWeight: 600,
 };
 
+function HomeDashboardSkeleton() {
+  return (
+    <Stack spacing={3}>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" },
+          gap: 2.25,
+        }}
+      >
+        {Array.from({ length: 8 }).map((_, i) => (
+          <Card
+            key={i}
+            elevation={0}
+            sx={{
+              p: 2.25,
+              borderRadius: 3.5,
+              border: `1px solid ${BRAND.border}`,
+              bgcolor: "#fff",
+              boxShadow: "0 4px 20px rgba(11, 31, 58, 0.04)",
+              position: "relative",
+              overflow: "hidden",
+              "&::before": {
+                content: '""',
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 3,
+                bgcolor: "rgba(11,31,58,0.12)",
+              },
+            }}
+          >
+            <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
+              <Skeleton variant="text" width="48%" height={14} />
+              <Skeleton variant="rounded" width={36} height={36} sx={{ borderRadius: 2.5 }} />
+            </Stack>
+            <Skeleton variant="text" width="58%" height={32} sx={{ mt: 1.5 }} />
+            <Skeleton variant="text" width="78%" height={16} sx={{ mt: 0.5 }} />
+          </Card>
+        ))}
+      </Box>
+
+      <Card
+        elevation={0}
+        sx={{
+          p: 2.5,
+          borderRadius: 3.5,
+          border: `1px solid ${BRAND.border}`,
+          bgcolor: "#fff",
+          boxShadow: "0 4px 20px rgba(11, 31, 58, 0.04)",
+        }}
+      >
+        <Stack direction="row" justifyContent="space-between" sx={{ mb: 2 }}>
+          <Box sx={{ flex: 1 }}>
+            <Skeleton variant="text" width="42%" height={22} />
+            <Skeleton variant="text" width="62%" height={16} />
+          </Box>
+          <Skeleton variant="rounded" width={64} height={22} sx={{ borderRadius: 999 }} />
+        </Stack>
+        <Skeleton variant="rounded" height={220} sx={{ borderRadius: 3 }} />
+      </Card>
+
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+          gap: 2.25,
+        }}
+      >
+        {[0, 1].map((i) => (
+          <Card
+            key={i}
+            elevation={0}
+            sx={{
+              p: 2.5,
+              borderRadius: 3.5,
+              border: `1px solid ${BRAND.border}`,
+              bgcolor: "#fff",
+              boxShadow: "0 4px 20px rgba(11, 31, 58, 0.04)",
+            }}
+          >
+            <Skeleton variant="text" width="40%" height={20} />
+            <Skeleton variant="text" width="55%" height={16} sx={{ mb: 2 }} />
+            <Stack spacing={1.25}>
+              {[0, 1, 2].map((r) => (
+                <Box key={r}>
+                  <Stack direction="row" justifyContent="space-between">
+                    <Skeleton variant="text" width="36%" height={14} />
+                    <Skeleton variant="text" width="18%" height={14} />
+                  </Stack>
+                  <Skeleton variant="rounded" height={8} sx={{ borderRadius: 999, mt: 0.5 }} />
+                </Box>
+              ))}
+            </Stack>
+          </Card>
+        ))}
+      </Box>
+
+      <Card
+        elevation={0}
+        sx={{
+          p: 2.5,
+          borderRadius: 3.5,
+          border: `1px solid ${BRAND.border}`,
+          bgcolor: "#fff",
+          boxShadow: "0 4px 20px rgba(11, 31, 58, 0.04)",
+        }}
+      >
+        <Skeleton variant="text" width="38%" height={20} />
+        <Skeleton variant="text" width="52%" height={16} sx={{ mb: 2 }} />
+        <Skeleton variant="rounded" height={200} sx={{ borderRadius: 3 }} />
+      </Card>
+
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+          gap: 2.25,
+        }}
+      >
+        {[0, 1].map((i) => (
+          <Card
+            key={i}
+            elevation={0}
+            sx={{
+              p: 2.5,
+              borderRadius: 3.5,
+              border: `1px solid ${BRAND.border}`,
+              bgcolor: "#fff",
+              boxShadow: "0 4px 20px rgba(11, 31, 58, 0.04)",
+            }}
+          >
+            <Skeleton variant="text" width="44%" height={20} sx={{ mb: 1.5 }} />
+            <Stack spacing={1.25}>
+              {[0, 1, 2, 3].map((r) => (
+                <Box
+                  key={r}
+                  sx={{
+                    p: 1.4,
+                    borderRadius: 2.5,
+                    bgcolor: BRAND.cream,
+                    border: `1px solid ${BRAND.border}`,
+                  }}
+                >
+                  <Stack direction="row" spacing={1.1} alignItems="center">
+                    <Skeleton variant="circular" width={32} height={32} />
+                    <Box sx={{ flex: 1 }}>
+                      <Skeleton variant="text" width="52%" height={16} />
+                      <Skeleton variant="text" width="70%" height={14} />
+                    </Box>
+                    <Skeleton variant="rounded" width={56} height={22} sx={{ borderRadius: 999 }} />
+                  </Stack>
+                </Box>
+              ))}
+            </Stack>
+          </Card>
+        ))}
+      </Box>
+    </Stack>
+  );
+}
+
 export default function Home() {
   const user = getPortalUser();
   const firstName = String(user?.full_name || "Admin").trim().split(/\s+/)[0] || "Admin";
@@ -847,21 +1010,31 @@ export default function Home() {
               Real-time fleet telemetry, M-Pesa collections, VAT invoicing, and cargo insurance across LODIT.
             </Typography>
             <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{ mt: 2 }}>
-              <Chip
-                size="small"
-                label={`Collection: ${kpis.collection_rate_pct ?? 0}%`}
-                sx={{ bgcolor: "rgba(255,255,255,0.12)", color: "#fff", fontWeight: 700, fontSize: "0.72rem" }}
-              />
-              <Chip
-                size="small"
-                label={`Completion: ${kpis.completion_rate_pct ?? 0}%`}
-                sx={{ bgcolor: "rgba(255,255,255,0.12)", color: "#fff", fontWeight: 700, fontSize: "0.72rem" }}
-              />
-              <Chip
-                size="small"
-                label={`Insured: ${kpis.insurance_adoption_pct ?? 0}%`}
-                sx={{ bgcolor: "rgba(241,90,34,0.28)", color: "#fed7aa", fontWeight: 700, fontSize: "0.72rem" }}
-              />
+              {loading && !data ? (
+                <>
+                  <Skeleton variant="rounded" width={110} height={24} sx={{ borderRadius: 999, bgcolor: "rgba(255,255,255,0.18)" }} />
+                  <Skeleton variant="rounded" width={118} height={24} sx={{ borderRadius: 999, bgcolor: "rgba(255,255,255,0.18)" }} />
+                  <Skeleton variant="rounded" width={96} height={24} sx={{ borderRadius: 999, bgcolor: "rgba(255,255,255,0.18)" }} />
+                </>
+              ) : (
+                <>
+                  <Chip
+                    size="small"
+                    label={`Collection: ${kpis.collection_rate_pct ?? 0}%`}
+                    sx={{ bgcolor: "rgba(255,255,255,0.12)", color: "#fff", fontWeight: 700, fontSize: "0.72rem" }}
+                  />
+                  <Chip
+                    size="small"
+                    label={`Completion: ${kpis.completion_rate_pct ?? 0}%`}
+                    sx={{ bgcolor: "rgba(255,255,255,0.12)", color: "#fff", fontWeight: 700, fontSize: "0.72rem" }}
+                  />
+                  <Chip
+                    size="small"
+                    label={`Insured: ${kpis.insurance_adoption_pct ?? 0}%`}
+                    sx={{ bgcolor: "rgba(241,90,34,0.28)", color: "#fed7aa", fontWeight: 700, fontSize: "0.72rem" }}
+                  />
+                </>
+              )}
             </Stack>
           </Box>
         </motion.div>
@@ -873,9 +1046,7 @@ export default function Home() {
         ) : null}
 
         {loading && !data ? (
-          <Box sx={{ py: 10, display: "grid", placeItems: "center" }}>
-            <CircularProgress />
-          </Box>
+          <HomeDashboardSkeleton />
         ) : (
           <Stack spacing={3}>
             {/* 1. KPI Cards Grid */}
