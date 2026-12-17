@@ -1,22 +1,26 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
+  Avatar,
   Box,
   Button,
   Chip,
-  Divider,
+  IconButton,
   InputAdornment,
   Skeleton,
   Snackbar,
   Stack,
   TextField,
   Typography,
+  keyframes,
 } from "@mui/material";
+import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import MailOutlineRoundedIcon from "@mui/icons-material/MailOutlineRounded";
-import MarkEmailUnreadRoundedIcon from "@mui/icons-material/MarkEmailUnreadRounded";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import InboxRoundedIcon from "@mui/icons-material/InboxRounded";
 import SendRoundedIcon from "@mui/icons-material/SendRounded";
+import SupportAgentRoundedIcon from "@mui/icons-material/SupportAgentRounded";
+import ForumRoundedIcon from "@mui/icons-material/ForumRounded";
 import { getPortalToken } from "../auth/portalAuth";
 
 const BRAND = {
@@ -24,20 +28,84 @@ const BRAND = {
   navyDeep: "#071426",
   navyMid: "#16355F",
   gold: "#F15A22",
-  cream: "#F7F9FC",
+  goldSoft: "rgba(241, 90, 34, 0.12)",
+  cream: "#F4F7FB",
+  canvas: "#EEF3F9",
   muted: "rgba(11, 31, 58, 0.62)",
   soft: "rgba(11, 31, 58, 0.44)",
   border: "rgba(11, 31, 58, 0.08)",
   white: "#fff",
 };
 
-/** Live mailbox poll while this page is visible. */
+const dotPulse = keyframes`
+  0%, 80%, 100% { transform: scale(0.65); opacity: 0.35; }
+  40% { transform: scale(1); opacity: 1; }
+`;
+
+function ProgressiveDots({ size = 7, color = BRAND.navyMid, label = "Loading" }) {
+  return (
+    <Stack
+      direction="row"
+      spacing={0.55}
+      alignItems="center"
+      justifyContent="center"
+      aria-label={label}
+      role="status"
+    >
+      {[0, 1, 2].map((i) => (
+        <Box
+          key={i}
+          sx={{
+            width: size,
+            height: size,
+            borderRadius: "50%",
+            bgcolor: color,
+            animation: `${dotPulse} 1s ease-in-out infinite`,
+            animationDelay: `${i * 0.16}s`,
+          }}
+        />
+      ))}
+    </Stack>
+  );
+}
+
 const MAILBOX_POLL_MS = 10_000;
+const CACHE_KEY = "lodit_admin_mailbox_inbox";
 
 function listFingerprint(messages = []) {
   return messages
     .map((item) => `${item.uid}:${item.seen ? 1 : 0}:${item.answered ? 1 : 0}:${item.date || ""}`)
     .join("|");
+}
+
+function threadFingerprint(thread) {
+  if (!thread?.messages?.length) return "";
+  return thread.messages
+    .map((item) => `${item.folder}:${item.uid}:${item.date || ""}`)
+    .join("|");
+}
+
+function initialsOf(name = "") {
+  const parts = String(name || "?")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!parts.length) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function avatarTone(seed = "") {
+  const tones = [
+    { bg: "rgba(241,90,34,0.14)", color: "#c2410c" },
+    { bg: "rgba(22,53,95,0.12)", color: "#16355F" },
+    { bg: "rgba(22,163,74,0.14)", color: "#15803d" },
+    { bg: "rgba(37,99,235,0.12)", color: "#1d4ed8" },
+  ];
+  let hash = 0;
+  const text = String(seed);
+  for (let i = 0; i < text.length; i += 1) hash = (hash + text.charCodeAt(i) * (i + 1)) % tones.length;
+  return tones[hash];
 }
 
 async function mailboxFetch(path, { method = "GET", body } = {}) {
@@ -58,7 +126,7 @@ async function mailboxFetch(path, { method = "GET", body } = {}) {
   return json.data;
 }
 
-function formatWhen(value) {
+function formatWhen(value, { withDate = false } = {}) {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
@@ -67,27 +135,40 @@ function formatWhen(value) {
     date.getFullYear() === now.getFullYear() &&
     date.getMonth() === now.getMonth() &&
     date.getDate() === now.getDate();
-  if (sameDay) {
+  if (sameDay && !withDate) {
     return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   }
-  return date.toLocaleDateString([], { month: "short", day: "numeric" });
+  if (sameDay) {
+    return `Today · ${date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+  }
+  return date.toLocaleString([], {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
-function ListSkeleton() {
-  return (
-    <Stack spacing={1} sx={{ p: 1.5 }}>
-      {Array.from({ length: 8 }).map((_, i) => (
-        <Skeleton key={i} variant="rounded" height={72} sx={{ borderRadius: 2.5 }} />
-      ))}
-    </Stack>
-  );
+function dayKey(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toDateString();
 }
 
-const cacheKeyFor = (folderName) => `lodit_admin_mailbox_${folderName}`;
+function dayLabel(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (date.toDateString() === today.toDateString()) return "Today";
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return date.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+}
 
-function readFolderCache(folderName) {
+function readInboxCache() {
   try {
-    const raw = sessionStorage.getItem(cacheKeyFor(folderName));
+    const raw = sessionStorage.getItem(CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.messages)) return null;
@@ -97,10 +178,10 @@ function readFolderCache(folderName) {
   }
 }
 
-function writeFolderCache(folderName, data) {
+function writeInboxCache(data) {
   try {
     sessionStorage.setItem(
-      cacheKeyFor(folderName),
+      CACHE_KEY,
       JSON.stringify({
         mailbox: data.mailbox || "",
         total: data.total || 0,
@@ -109,25 +190,297 @@ function writeFolderCache(folderName, data) {
       })
     );
   } catch {
-    /* ignore quota */
+    /* ignore */
   }
 }
 
+function PersonAvatar({ name, size = 42, support = false }) {
+  const tone = support
+    ? { bg: BRAND.navy, color: "#fff" }
+    : avatarTone(name);
+  return (
+    <Avatar
+      sx={{
+        width: size,
+        height: size,
+        fontSize: size * 0.34,
+        fontWeight: 800,
+        bgcolor: tone.bg,
+        color: tone.color,
+        flexShrink: 0,
+        border: support ? `2px solid ${BRAND.gold}` : "none",
+      }}
+    >
+      {support ? <SupportAgentRoundedIcon sx={{ fontSize: size * 0.48 }} /> : initialsOf(name)}
+    </Avatar>
+  );
+}
+
+function ConversationRow({ item, selected, onClick }) {
+  return (
+    <Box
+      component="button"
+      type="button"
+      onClick={onClick}
+      sx={{
+        all: "unset",
+        boxSizing: "border-box",
+        display: "block",
+        width: "100%",
+        cursor: "pointer",
+        px: 1.75,
+        py: 1.35,
+        borderBottom: `1px solid ${BRAND.border}`,
+        bgcolor: selected ? "rgba(241,90,34,0.08)" : item.seen ? "transparent" : "rgba(22,53,95,0.035)",
+        borderLeft: selected ? `3px solid ${BRAND.gold}` : "3px solid transparent",
+        transition: "background-color 0.15s ease",
+        "&:hover": {
+          bgcolor: selected ? "rgba(241,90,34,0.11)" : "rgba(11,31,58,0.035)",
+        },
+      }}
+    >
+      <Stack direction="row" spacing={1.25} alignItems="flex-start">
+        <Box sx={{ position: "relative" }}>
+          <PersonAvatar name={item.fromDisplay} size={44} />
+          {!item.seen ? (
+            <Box
+              sx={{
+                position: "absolute",
+                right: -1,
+                top: -1,
+                width: 10,
+                height: 10,
+                borderRadius: "50%",
+                bgcolor: BRAND.gold,
+                border: `2px solid ${BRAND.white}`,
+              }}
+            />
+          ) : null}
+        </Box>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Stack direction="row" justifyContent="space-between" spacing={1} alignItems="center">
+            <Typography
+              noWrap
+              sx={{
+                fontWeight: item.seen ? 700 : 850,
+                fontSize: "0.9rem",
+                color: BRAND.navy,
+                letterSpacing: "-0.01em",
+              }}
+            >
+              {item.fromDisplay}
+            </Typography>
+            <Typography sx={{ fontSize: "0.7rem", color: BRAND.soft, flexShrink: 0, fontWeight: 650 }}>
+              {formatWhen(item.date)}
+            </Typography>
+          </Stack>
+          <Typography
+            noWrap
+            sx={{
+              mt: 0.2,
+              fontSize: "0.8rem",
+              fontWeight: item.seen ? 600 : 750,
+              color: BRAND.navyMid,
+            }}
+          >
+            {item.subject || "(No subject)"}
+          </Typography>
+          <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mt: 0.55 }}>
+            {item.answered ? (
+              <Chip
+                size="small"
+                label="Replied"
+                sx={{
+                  height: 18,
+                  fontSize: "0.62rem",
+                  fontWeight: 800,
+                  bgcolor: "rgba(22,163,74,0.12)",
+                  color: "#15803d",
+                }}
+              />
+            ) : !item.seen ? (
+              <Chip
+                size="small"
+                label="New"
+                sx={{
+                  height: 18,
+                  fontSize: "0.62rem",
+                  fontWeight: 800,
+                  bgcolor: BRAND.goldSoft,
+                  color: BRAND.gold,
+                }}
+              />
+            ) : (
+              <Typography sx={{ fontSize: "0.68rem", color: BRAND.soft }}>Open thread</Typography>
+            )}
+          </Stack>
+        </Box>
+      </Stack>
+    </Box>
+  );
+}
+
+function DayDivider({ label }) {
+  return (
+    <Stack direction="row" alignItems="center" spacing={1.25} sx={{ my: 2 }}>
+      <Box sx={{ flex: 1, height: 1, bgcolor: "rgba(11,31,58,0.08)" }} />
+      <Chip
+        size="small"
+        label={label}
+        sx={{
+          height: 22,
+          fontSize: "0.68rem",
+          fontWeight: 750,
+          bgcolor: "rgba(255,255,255,0.82)",
+          color: BRAND.soft,
+          border: `1px solid ${BRAND.border}`,
+        }}
+      />
+      <Box sx={{ flex: 1, height: 1, bgcolor: "rgba(11,31,58,0.08)" }} />
+    </Stack>
+  );
+}
+
+function MessageBubble({ message }) {
+  const outbound = message.direction === "sent";
+  // Prefer plain text for our sent replies — stored HTML often has dark inline
+  // colors that vanish on a navy bubble. Also drop the quoted original.
+  const rawText = String(message.text || "").trim();
+  const bodyText = outbound
+    ? rawText.split(/\n---\n/)[0].trim() || rawText
+    : rawText;
+  const useHtml = Boolean(message.html) && !(outbound && bodyText);
+
+  return (
+    <Stack
+      direction="row"
+      spacing={1}
+      justifyContent={outbound ? "flex-end" : "flex-start"}
+      alignItems="flex-end"
+      sx={{ mb: 1.35, px: { xs: 0.25, sm: 0.5 } }}
+    >
+      {!outbound ? <PersonAvatar name={message.fromDisplay} size={32} /> : null}
+      <Box
+        sx={{
+          maxWidth: { xs: "86%", sm: "74%", md: "68%" },
+          px: 1.65,
+          py: 1.25,
+          borderRadius: outbound ? "18px 18px 6px 18px" : "18px 18px 18px 6px",
+          bgcolor: outbound ? "#FFF4EE" : BRAND.white,
+          color: BRAND.navy,
+          border: outbound ? `1px solid rgba(241,90,34,0.28)` : `1px solid ${BRAND.border}`,
+          borderRight: outbound ? `3px solid ${BRAND.gold}` : undefined,
+          boxShadow: outbound
+            ? "0 12px 28px rgba(241,90,34,0.12)"
+            : "0 8px 22px rgba(7,20,38,0.06)",
+        }}
+      >
+        <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mb: 0.55 }}>
+          <Typography sx={{ fontSize: "0.7rem", fontWeight: 800, color: outbound ? BRAND.gold : BRAND.navyMid }}>
+            {outbound ? "You · LODIT Support" : message.fromDisplay || "Customer"}
+            {message.pending ? " · Sending…" : ""}
+          </Typography>
+          <Typography sx={{ fontSize: "0.65rem", color: BRAND.soft, ml: "auto !important" }}>
+            {message.pending ? "Just now" : formatWhen(message.date)}
+          </Typography>
+        </Stack>
+        {useHtml ? (
+          <Box
+            sx={{
+              fontSize: "0.9rem",
+              lineHeight: 1.55,
+              wordBreak: "break-word",
+              color: `${BRAND.navy} !important`,
+              "&, & *": { color: `${BRAND.navy} !important` },
+              "& a, & a *": { color: `${BRAND.gold} !important`, fontWeight: 700 },
+              "& img": { maxWidth: "100%", height: "auto", borderRadius: 1 },
+              "& p": { margin: "0 0 0.5em" },
+              "& p:last-child": { marginBottom: 0 },
+            }}
+            dangerouslySetInnerHTML={{ __html: message.html }}
+          />
+        ) : (
+          <Typography
+            component="pre"
+            sx={{
+              m: 0,
+              whiteSpace: "pre-wrap",
+              wordBreak: "break-word",
+              fontFamily: "Segoe UI, Roboto, Helvetica, Arial, sans-serif",
+              fontSize: "0.92rem",
+              lineHeight: 1.55,
+              fontWeight: 550,
+              color: BRAND.navy,
+            }}
+          >
+            {bodyText || "(Empty message)"}
+          </Typography>
+        )}
+      </Box>
+      {outbound ? <PersonAvatar name="Support" size={32} support /> : null}
+    </Stack>
+  );
+}
+
+function ListSkeleton() {
+  return (
+    <Stack spacing={0}>
+      {Array.from({ length: 7 }).map((_, i) => (
+        <Stack key={i} direction="row" spacing={1.25} sx={{ px: 1.75, py: 1.35 }}>
+          <Skeleton variant="circular" width={44} height={44} />
+          <Box sx={{ flex: 1 }}>
+            <Skeleton width="55%" height={18} />
+            <Skeleton width="80%" height={16} sx={{ mt: 0.6 }} />
+          </Box>
+        </Stack>
+      ))}
+    </Stack>
+  );
+}
+
 export default function Mailbox() {
-  const [folder, setFolder] = useState("inbox");
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [error, setError] = useState("");
   const [mailbox, setMailbox] = useState("");
   const [total, setTotal] = useState(0);
   const [messages, setMessages] = useState([]);
   const [selectedUid, setSelectedUid] = useState(null);
-  const [detail, setDetail] = useState(null);
+  const [thread, setThread] = useState(null);
   const [query, setQuery] = useState("");
   const [replyBody, setReplyBody] = useState("");
   const [replySending, setReplySending] = useState(false);
   const [toast, setToast] = useState({ open: false, message: "", severity: "success" });
+  const [pageVisible, setPageVisible] = useState(
+    () => typeof document === "undefined" || document.visibilityState === "visible"
+  );
+
+  const pollInFlight = useRef(false);
+  const messagesRef = useRef([]);
+  const totalRef = useRef(0);
+  const selectedUidRef = useRef(null);
+  const threadRef = useRef(null);
+  const threadCacheRef = useRef(new Map());
+  const threadEndRef = useRef(null);
+  const composerRef = useRef(null);
+
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+  useEffect(() => {
+    totalRef.current = total;
+  }, [total]);
+  useEffect(() => {
+    selectedUidRef.current = selectedUid;
+  }, [selectedUid]);
+  useEffect(() => {
+    threadRef.current = thread;
+  }, [thread]);
+
+  useEffect(() => {
+    if (!thread?.messages?.length) return;
+    threadEndRef.current?.scrollIntoView?.({ behavior: "smooth", block: "end" });
+  }, [thread]);
 
   const applyListData = useCallback((data) => {
     setMailbox(data.mailbox || "");
@@ -135,92 +488,164 @@ export default function Mailbox() {
     setMessages(Array.isArray(data.messages) ? data.messages : []);
   }, []);
 
-  const loadList = useCallback(async (nextFolder = folder, { force = false } = {}) => {
-    const cached = readFolderCache(nextFolder);
+  const loadList = useCallback(async ({ force = false, silent = false } = {}) => {
+    const cached = readInboxCache();
     const hasLocal = Boolean(cached?.messages?.length);
-    if (hasLocal) {
-      applyListData(cached);
-      setLoading(false);
-      setRefreshing(true);
-    } else {
-      setLoading(true);
+    if (!silent) {
+      if (hasLocal) {
+        applyListData(cached);
+        setLoading(false);
+      } else {
+        setLoading(true);
+      }
+      setError("");
     }
-    setError("");
     try {
       const refreshQs = force ? "&refresh=1" : "";
-      const data = await mailboxFetch(
-        `/messages?limit=40&folder=${encodeURIComponent(nextFolder)}${refreshQs}`
-      );
-      applyListData(data);
-      writeFolderCache(nextFolder, data);
+      const data = await mailboxFetch(`/messages?limit=40&folder=inbox${refreshQs}`);
+      const nextMessages = Array.isArray(data.messages) ? data.messages : [];
+      const changed =
+        listFingerprint(messagesRef.current) !== listFingerprint(nextMessages) ||
+        Number(data.total || 0) !== Number(totalRef.current);
+      if (!silent || changed) applyListData(data);
+      writeInboxCache(data);
+      return data;
     } catch (err) {
-      if (!hasLocal) setMessages([]);
-      setError(err.message || "Could not load mailbox");
+      if (!silent) {
+        if (!hasLocal) setMessages([]);
+        setError(err.message || "Could not load mailbox");
+      }
+      return null;
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (!silent) setLoading(false);
     }
-  }, [folder, applyListData]);
+  }, [applyListData]);
 
-  const openMessage = useCallback(async (uid, messageFolder = folder) => {
+  const openThread = useCallback(async (uid, { silent = false } = {}) => {
     setSelectedUid(uid);
-    setDetailLoading(true);
-    setError("");
-    setReplyBody("");
+
+    const cachedThread = threadCacheRef.current.get(uid);
+    const preview = messagesRef.current.find((item) => Number(item.uid) === Number(uid));
+
+    if (!silent) {
+      setError("");
+      setReplyBody("");
+      // Instant shell from list/cache so the pane never feels empty.
+      if (cachedThread) {
+        setThread(cachedThread);
+        setDetailLoading(false);
+      } else if (preview) {
+        setThread({
+          rootUid: uid,
+          subject: preview.subject || "(No subject)",
+          participant: preview.fromDisplay || "Customer",
+          participantEmail: preview.from?.address || "",
+          messages: [],
+        });
+        setDetailLoading(true);
+      } else {
+        setDetailLoading(true);
+      }
+    }
+
     try {
-      const data = await mailboxFetch(
-        `/messages/${uid}?folder=${encodeURIComponent(messageFolder)}`
-      );
-      setDetail(data);
+      const data = await mailboxFetch(`/messages/${uid}/thread`);
+      threadCacheRef.current.set(uid, data);
+      const changed = threadFingerprint(threadRef.current) !== threadFingerprint(data);
+      if (!silent || changed) setThread(data);
       setMessages((prev) =>
         prev.map((item) => (item.uid === uid ? { ...item, seen: true } : item))
       );
+      return data;
     } catch (err) {
-      setDetail(null);
-      setError(err.message || "Could not open message");
+      if (!silent && !cachedThread) {
+        setThread(null);
+        setError(err.message || "Could not open conversation");
+      }
+      return null;
     } finally {
-      setDetailLoading(false);
+      if (!silent) setDetailLoading(false);
     }
-  }, [folder]);
+  }, []);
 
-  const switchFolder = useCallback((nextFolder) => {
-    if (nextFolder === folder) return;
-    setFolder(nextFolder);
+  const closeThread = useCallback(() => {
     setSelectedUid(null);
-    setDetail(null);
+    setThread(null);
     setReplyBody("");
-    setQuery("");
-    const cached = readFolderCache(nextFolder);
-    if (cached) {
-      setMailbox(cached.mailbox || "");
-      setTotal(cached.total || 0);
-      setMessages(Array.isArray(cached.messages) ? cached.messages : []);
-      setLoading(false);
-    }
-  }, [folder]);
+  }, []);
 
   const sendReply = useCallback(async () => {
-    if (!selectedUid || !replyBody.trim() || replySending) return;
-    setReplySending(true);
+    const text = replyBody.trim();
+    if (!selectedUid || !text || replySending) return;
+
+    const tempUid = `temp-${Date.now()}`;
+    const optimistic = {
+      uid: tempUid,
+      folder: "sent",
+      direction: "sent",
+      subject: thread?.subject || "",
+      from: { name: "LODIT Logistics", address: "support@loditlogistics.com" },
+      fromDisplay: "LODIT Support",
+      to: thread?.participantEmail || "",
+      date: new Date().toISOString(),
+      seen: true,
+      text,
+      html: "",
+      pending: true,
+      canReply: false,
+    };
+
+    // Instant UX: paint the bubble and free the composer before SMTP finishes.
+    setReplyBody("");
     setError("");
+    setReplySending(true);
+    setThread((prev) =>
+      prev
+        ? { ...prev, messages: [...(prev.messages || []), optimistic] }
+        : prev
+    );
+    setMessages((prev) =>
+      prev.map((item) =>
+        item.uid === selectedUid ? { ...item, answered: true, seen: true } : item
+      )
+    );
+    window.setTimeout(() => composerRef.current?.focus?.(), 0);
+
     try {
       const data = await mailboxFetch(`/messages/${selectedUid}/reply`, {
         method: "POST",
-        body: { body: replyBody.trim() },
+        body: { body: text },
       });
-      setReplyBody("");
+      const confirmed = data?.message
+        ? { ...data.message, pending: false }
+        : { ...optimistic, pending: false, uid: data?.messageId || tempUid };
+      setThread((prev) => {
+        if (!prev) return prev;
+        const next = {
+          ...prev,
+          messages: (prev.messages || []).map((item) =>
+            String(item.uid) === tempUid ? confirmed : item
+          ),
+        };
+        threadCacheRef.current.set(selectedUid, next);
+        return next;
+      });
       setToast({
         open: true,
-        message: "Reply sent — saved in Sent",
+        message: "Reply sent",
         severity: "success",
       });
-      setFolder("sent");
-      setSelectedUid(null);
-      setDetail(null);
-      await loadList("sent", { force: true });
-      const openUid = data?.sent?.uid;
-      if (openUid) await openMessage(openUid, "sent");
+      void loadList({ force: true, silent: true });
     } catch (err) {
+      setThread((prev) =>
+        prev
+          ? {
+              ...prev,
+              messages: (prev.messages || []).filter((item) => String(item.uid) !== tempUid),
+            }
+          : prev
+      );
+      setReplyBody(text);
       setToast({
         open: true,
         message: err.message || "Could not send reply",
@@ -228,24 +653,47 @@ export default function Mailbox() {
       });
     } finally {
       setReplySending(false);
+      composerRef.current?.focus?.();
     }
-  }, [selectedUid, replyBody, replySending, openMessage, loadList]);
+  }, [selectedUid, replyBody, replySending, thread, loadList]);
 
   useEffect(() => {
-    void loadList(folder);
-  }, [folder, loadList]);
+    void loadList();
+  }, [loadList]);
 
-  // Prefetch the other folder so tab switches feel instant.
   useEffect(() => {
-    const other = folder === "inbox" ? "sent" : "inbox";
-    if (readFolderCache(other)) return undefined;
-    const timer = window.setTimeout(() => {
-      void mailboxFetch(`/messages?limit=40&folder=${other}`)
-        .then((data) => writeFolderCache(other, data))
-        .catch(() => {});
-    }, 400);
-    return () => window.clearTimeout(timer);
-  }, [folder]);
+    const onVisibility = () => setPageVisible(document.visibilityState === "visible");
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  useEffect(() => {
+    if (!pageVisible) return undefined;
+
+    const tick = async () => {
+      if (pollInFlight.current || document.visibilityState !== "visible") return;
+      pollInFlight.current = true;
+      try {
+        await loadList({ force: true, silent: true });
+        const openUid = selectedUidRef.current;
+        if (openUid) await openThread(openUid, { silent: true });
+      } finally {
+        pollInFlight.current = false;
+      }
+    };
+
+    const intervalId = window.setInterval(() => {
+      void tick();
+    }, MAILBOX_POLL_MS);
+    const kickoffId = window.setTimeout(() => {
+      void tick();
+    }, 1500);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.clearTimeout(kickoffId);
+    };
+  }, [pageVisible, loadList, openThread]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -261,6 +709,21 @@ export default function Mailbox() {
     [messages]
   );
 
+  const timeline = useMemo(() => {
+    const items = thread?.messages || [];
+    const rows = [];
+    let lastDay = "";
+    for (const message of items) {
+      const key = dayKey(message.date);
+      if (key && key !== lastDay) {
+        rows.push({ type: "day", id: `day-${key}`, label: dayLabel(message.date) });
+        lastDay = key;
+      }
+      rows.push({ type: "message", id: `${message.folder}-${message.uid}`, message });
+    }
+    return rows;
+  }, [thread]);
+
   return (
     <Box
       sx={{
@@ -273,382 +736,293 @@ export default function Mailbox() {
     >
       <Box
         sx={{
-          px: { xs: 2, sm: 2.5 },
-          py: 1.75,
-          borderBottom: `1px solid ${BRAND.border}`,
-          bgcolor: BRAND.white,
-          display: "flex",
-          alignItems: "center",
-          gap: 1.5,
-          flexWrap: "wrap",
-        }}
-      >
-        <Box sx={{ flex: 1, minWidth: 200 }}>
-          <Typography sx={{ fontWeight: 800, color: BRAND.navy, fontSize: "1.15rem", letterSpacing: "-0.02em" }}>
-            Mailbox
-          </Typography>
-          <Typography sx={{ color: BRAND.soft, fontSize: "0.78rem", mt: 0.15 }}>
-            {mailbox || "Main mailbox"} · {total} in {folder === "sent" ? "Sent" : "Inbox"}
-            {folder === "inbox" && unreadCount ? ` · ${unreadCount} unread` : ""}
-          </Typography>
-          <Stack direction="row" spacing={0.75} sx={{ mt: 1 }}>
-            {[
-              { key: "inbox", label: "Inbox" },
-              { key: "sent", label: "Sent" },
-            ].map((tab) => {
-              const active = folder === tab.key;
-              return (
-                <Button
-                  key={tab.key}
-                  size="small"
-                  onClick={() => switchFolder(tab.key)}
-                  sx={{
-                    textTransform: "none",
-                    fontWeight: 800,
-                    fontSize: "0.78rem",
-                    borderRadius: 999,
-                    px: 1.5,
-                    minHeight: 30,
-                    color: active ? "#fff" : BRAND.navy,
-                    bgcolor: active ? BRAND.navy : "rgba(11,31,58,0.05)",
-                    "&:hover": {
-                      bgcolor: active ? BRAND.navyDeep : "rgba(11,31,58,0.09)",
-                    },
-                  }}
-                >
-                  {tab.label}
-                </Button>
-              );
-            })}
-          </Stack>
-        </Box>
-        <TextField
-          size="small"
-          placeholder="Search subject or sender"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchRoundedIcon sx={{ fontSize: 18, color: BRAND.soft }} />
-              </InputAdornment>
-            ),
-          }}
-          sx={{
-            width: { xs: "100%", sm: 260 },
-            "& .MuiOutlinedInput-root": {
-              borderRadius: 2.5,
-              bgcolor: BRAND.cream,
-              fontSize: "0.84rem",
-            },
-          }}
-        />
-        <Button
-          startIcon={<RefreshRoundedIcon />}
-          onClick={() => void loadList(folder, { force: true })}
-          disabled={loading || refreshing}
-          sx={{
-            textTransform: "none",
-            fontWeight: 700,
-            borderRadius: 2.5,
-            color: BRAND.navy,
-            border: `1px solid ${BRAND.border}`,
-            bgcolor: BRAND.white,
-            "&:hover": { bgcolor: BRAND.cream },
-          }}
-        >
-          {refreshing ? "Updating…" : "Refresh"}
-        </Button>
-      </Box>
-
-      {error ? (
-        <Alert severity="error" sx={{ mx: 2, mt: 1.5, borderRadius: 2 }} onClose={() => setError("")}>
-          {error}
-        </Alert>
-      ) : null}
-
-      <Box
-        sx={{
           flex: 1,
           minHeight: 0,
           display: "grid",
-          gridTemplateColumns: { xs: "1fr", md: "minmax(280px, 38%) 1fr" },
-          gap: 0,
+          gridTemplateColumns: {
+            xs: "1fr",
+            md: "minmax(300px, 360px) minmax(0, 1fr)",
+            lg: "minmax(320px, 400px) minmax(0, 1fr)",
+          },
+          bgcolor: BRAND.white,
+          borderTop: `1px solid ${BRAND.border}`,
         }}
       >
+        {/* Conversation list */}
         <Box
           sx={{
             minHeight: 0,
-            overflow: "auto",
+            display: { xs: selectedUid ? "none" : "flex", md: "flex" },
+            flexDirection: "column",
             borderRight: { md: `1px solid ${BRAND.border}` },
             bgcolor: BRAND.white,
-            display: { xs: selectedUid ? "none" : "block", md: "block" },
           }}
         >
-          {loading && messages.length === 0 ? (
-            <ListSkeleton />
-          ) : filtered.length === 0 ? (
-            <Stack alignItems="center" justifyContent="center" sx={{ py: 8, px: 3, color: BRAND.soft }}>
-              <InboxRoundedIcon sx={{ fontSize: 36, mb: 1, opacity: 0.7 }} />
-              <Typography sx={{ fontWeight: 700, color: BRAND.navy }}>No messages</Typography>
-              <Typography sx={{ fontSize: "0.82rem", textAlign: "center", mt: 0.5 }}>
-                {folder === "sent"
-                  ? "Replies you send from support@ will appear here."
-                  : "Support mail that lands in your main mailbox will show up here."}
+          <Box
+            sx={{
+              px: 2,
+              pt: 2,
+              pb: 1.5,
+              borderBottom: `1px solid ${BRAND.border}`,
+              background: `linear-gradient(180deg, #fff 0%, ${BRAND.cream} 100%)`,
+            }}
+          >
+            <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 0.35 }}>
+              <ForumRoundedIcon sx={{ color: BRAND.gold, fontSize: 22 }} />
+              <Typography sx={{ fontWeight: 850, color: BRAND.navy, fontSize: "1.12rem", letterSpacing: "-0.02em" }}>
+                Conversations
               </Typography>
             </Stack>
-          ) : (
-            filtered.map((item) => {
-              const active = item.uid === selectedUid;
-              return (
-                <Box
+            <Typography sx={{ color: BRAND.soft, fontSize: "0.76rem", mb: 1.25 }}>
+              {mailbox || "support mailbox"} · {total} thread{total === 1 ? "" : "s"}
+              {unreadCount ? ` · ${unreadCount} unread` : ""}
+              {" · "}
+              Live
+            </Typography>
+            <TextField
+              size="small"
+              fullWidth
+              placeholder="Search people or subjects"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchRoundedIcon sx={{ fontSize: 18, color: BRAND.soft }} />
+                  </InputAdornment>
+                ),
+              }}
+              sx={{
+                "& .MuiOutlinedInput-root": {
+                  borderRadius: 3,
+                  bgcolor: BRAND.white,
+                  fontSize: "0.86rem",
+                },
+              }}
+            />
+          </Box>
+
+          {error && !selectedUid ? (
+            <Alert severity="error" sx={{ m: 1.5, borderRadius: 2 }} onClose={() => setError("")}>
+              {error}
+            </Alert>
+          ) : null}
+
+          <Box sx={{ flex: 1, minHeight: 0, overflow: "auto" }}>
+            {loading && messages.length === 0 ? (
+              <ListSkeleton />
+            ) : filtered.length === 0 ? (
+              <Stack alignItems="center" justifyContent="center" sx={{ py: 8, px: 3, color: BRAND.soft }}>
+                <InboxRoundedIcon sx={{ fontSize: 40, mb: 1, opacity: 0.65 }} />
+                <Typography sx={{ fontWeight: 800, color: BRAND.navy }}>No conversations yet</Typography>
+                <Typography sx={{ fontSize: "0.82rem", textAlign: "center", mt: 0.5, lineHeight: 1.45 }}>
+                  When someone emails support@, their thread shows up here.
+                </Typography>
+              </Stack>
+            ) : (
+              filtered.map((item) => (
+                <ConversationRow
                   key={item.uid}
-                  component="button"
-                  type="button"
-                  onClick={() => void openMessage(item.uid, folder)}
-                  sx={{
-                    all: "unset",
-                    boxSizing: "border-box",
-                    display: "block",
-                    width: "100%",
-                    cursor: "pointer",
-                    px: 2,
-                    py: 1.45,
-                    borderBottom: `1px solid ${BRAND.border}`,
-                    bgcolor: active ? "rgba(241,90,34,0.08)" : item.seen ? BRAND.white : "rgba(22,53,95,0.04)",
-                    borderLeft: active ? `3px solid ${BRAND.gold}` : "3px solid transparent",
-                    "&:hover": { bgcolor: active ? "rgba(241,90,34,0.1)" : "rgba(11,31,58,0.03)" },
-                  }}
-                >
-                  <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
-                    <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
-                      {folder === "sent" ? (
-                        <SendRoundedIcon sx={{ fontSize: 15, color: BRAND.gold }} />
-                      ) : !item.seen ? (
-                        <MarkEmailUnreadRoundedIcon sx={{ fontSize: 16, color: BRAND.gold }} />
-                      ) : (
-                        <MailOutlineRoundedIcon sx={{ fontSize: 16, color: BRAND.soft }} />
-                      )}
-                      <Typography
-                        noWrap
-                        sx={{
-                          fontWeight: item.seen ? 650 : 800,
-                          fontSize: "0.86rem",
-                          color: BRAND.navy,
-                        }}
-                      >
-                        {folder === "sent" ? `To ${item.fromDisplay}` : item.fromDisplay}
-                      </Typography>
-                    </Stack>
-                    <Typography sx={{ fontSize: "0.72rem", color: BRAND.soft, flexShrink: 0 }}>
-                      {formatWhen(item.date)}
-                    </Typography>
-                  </Stack>
-                  <Typography
-                    noWrap
-                    sx={{
-                      mt: 0.45,
-                      fontSize: "0.82rem",
-                      fontWeight: item.seen ? 600 : 750,
-                      color: BRAND.navyMid,
-                    }}
-                  >
-                    {item.subject || "(No subject)"}
-                  </Typography>
-                </Box>
-              );
-            })
-          )}
+                  item={item}
+                  selected={item.uid === selectedUid}
+                  onClick={() => void openThread(item.uid)}
+                />
+              ))
+            )}
+          </Box>
         </Box>
 
+        {/* Thread pane */}
         <Box
           sx={{
             minHeight: 0,
-            overflow: "auto",
-            bgcolor: BRAND.cream,
-            display: { xs: selectedUid ? "block" : "none", md: "block" },
-            p: { xs: 2, sm: 2.5 },
+            display: { xs: selectedUid ? "flex" : "none", md: "flex" },
+            flexDirection: "column",
+            bgcolor: BRAND.canvas,
+            backgroundImage: `
+              radial-gradient(ellipse 70% 45% at 0% 0%, rgba(241,90,34,0.06) 0%, transparent 55%),
+              radial-gradient(ellipse 55% 40% at 100% 100%, rgba(22,53,95,0.07) 0%, transparent 50%)
+            `,
           }}
         >
           {!selectedUid ? (
-            <Stack alignItems="center" justifyContent="center" sx={{ height: "100%", color: BRAND.soft, py: 10 }}>
-              <MailOutlineRoundedIcon sx={{ fontSize: 40, mb: 1 }} />
-              <Typography sx={{ fontWeight: 700, color: BRAND.navy }}>Select a message</Typography>
-              <Typography sx={{ fontSize: "0.84rem" }}>Read support mail from your main mailbox.</Typography>
+            <Stack alignItems="center" justifyContent="center" sx={{ flex: 1, px: 3, py: 8 }}>
+              <Box
+                sx={{
+                  width: 72,
+                  height: 72,
+                  borderRadius: 4,
+                  display: "grid",
+                  placeItems: "center",
+                  bgcolor: BRAND.white,
+                  border: `1px solid ${BRAND.border}`,
+                  boxShadow: "0 16px 36px rgba(7,20,38,0.08)",
+                  mb: 1.75,
+                  color: BRAND.gold,
+                }}
+              >
+                <MailOutlineRoundedIcon sx={{ fontSize: 34 }} />
+              </Box>
+              <Typography sx={{ fontWeight: 850, color: BRAND.navy, fontSize: "1.15rem" }}>
+                Pick a conversation
+              </Typography>
+              <Typography sx={{ mt: 0.6, color: BRAND.soft, fontSize: "0.88rem", textAlign: "center", maxWidth: 320 }}>
+                Read the full email thread and reply as support@loditlogistics.com.
+              </Typography>
             </Stack>
-          ) : detailLoading ? (
-            <Stack spacing={1.5}>
-              <Skeleton variant="text" width="60%" height={36} />
-              <Skeleton variant="text" width="40%" />
-              <Skeleton variant="rounded" height={220} sx={{ borderRadius: 3 }} />
-            </Stack>
-          ) : detail ? (
-            <Box
-              sx={{
-                bgcolor: BRAND.white,
-                border: `1px solid ${BRAND.border}`,
-                borderRadius: 3,
-                p: { xs: 2, sm: 2.75 },
-                boxShadow: "0 10px 30px rgba(7,20,38,0.06)",
-              }}
-            >
-              <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography sx={{ fontWeight: 800, fontSize: { xs: "1.15rem", sm: "1.3rem" }, color: BRAND.navy, letterSpacing: "-0.02em" }}>
-                    {detail.subject || "(No subject)"}
+          ) : (
+            <>
+              <Box
+                sx={{
+                  px: { xs: 1.25, sm: 2 },
+                  py: 1.25,
+                  borderBottom: `1px solid ${BRAND.border}`,
+                  bgcolor: "rgba(255,255,255,0.92)",
+                  backdropFilter: "blur(10px)",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1,
+                  minHeight: 72,
+                }}
+              >
+                <IconButton
+                  onClick={closeThread}
+                  sx={{
+                    display: { xs: "inline-flex", md: "none" },
+                    color: BRAND.navy,
+                  }}
+                  aria-label="Back to conversations"
+                >
+                  <ArrowBackRoundedIcon />
+                </IconButton>
+                <PersonAvatar name={thread?.participant || "Customer"} size={44} />
+                <Box sx={{ minWidth: 0, flex: 1 }}>
+                  <Typography
+                    noWrap
+                    sx={{
+                      fontWeight: 850,
+                      color: BRAND.navy,
+                      fontSize: { xs: "0.98rem", sm: "1.05rem" },
+                      letterSpacing: "-0.02em",
+                    }}
+                  >
+                    {thread?.subject || "(No subject)"}
                   </Typography>
-                  {detail.direction === "sent" ? (
-                    <>
-                      <Typography sx={{ mt: 0.75, fontSize: "0.86rem", color: BRAND.muted }}>
-                        To <strong style={{ color: BRAND.navy }}>{detail.to || detail.fromDisplay}</strong>
-                      </Typography>
-                      <Typography sx={{ mt: 0.25, fontSize: "0.78rem", color: BRAND.soft }}>
-                        From support@loditlogistics.com
-                      </Typography>
-                    </>
-                  ) : (
-                    <>
-                      <Typography sx={{ mt: 0.75, fontSize: "0.86rem", color: BRAND.muted }}>
-                        From <strong style={{ color: BRAND.navy }}>{detail.fromDisplay}</strong>
-                        {detail.from?.address ? ` · ${detail.from.address}` : ""}
-                      </Typography>
-                      {detail.to ? (
-                        <Typography sx={{ mt: 0.25, fontSize: "0.78rem", color: BRAND.soft }}>
-                          To {detail.to}
-                        </Typography>
-                      ) : null}
-                    </>
-                  )}
+                  <Typography noWrap sx={{ fontSize: "0.76rem", color: BRAND.muted, mt: 0.15 }}>
+                    {thread?.participant || "Customer"}
+                    {thread?.participantEmail ? ` · ${thread.participantEmail}` : ""}
+                  </Typography>
                 </Box>
-                <Stack alignItems="flex-end" spacing={0.75}>
-                  <Chip
-                    size="small"
-                    label={formatWhen(detail.date) || "—"}
-                    sx={{ fontWeight: 700, bgcolor: "rgba(11,31,58,0.06)", color: BRAND.navy }}
+                {detailLoading ? <ProgressiveDots size={6} color={BRAND.navyMid} label="Loading conversation" /> : null}
+              </Box>
+
+              {error ? (
+                <Alert severity="error" sx={{ mx: 2, mt: 1.5, borderRadius: 2 }} onClose={() => setError("")}>
+                  {error}
+                </Alert>
+              ) : null}
+
+              <Box
+                sx={{
+                  flex: 1,
+                  minHeight: 0,
+                  overflow: "auto",
+                  px: { xs: 1.25, sm: 2.25 },
+                  py: 1.75,
+                }}
+              >
+                {detailLoading && !(thread?.messages?.length) ? (
+                  <Stack alignItems="center" justifyContent="center" spacing={1.25} sx={{ pt: 8 }}>
+                    <ProgressiveDots size={8} color={BRAND.navyMid} label="Loading messages" />
+                    <Typography sx={{ fontSize: "0.78rem", color: BRAND.soft, fontWeight: 650 }}>
+                      Opening conversation…
+                    </Typography>
+                  </Stack>
+                ) : (
+                  timeline.map((row) =>
+                    row.type === "day" ? (
+                      <DayDivider key={row.id} label={row.label} />
+                    ) : (
+                      <MessageBubble key={row.id} message={row.message} />
+                    )
+                  )
+                )}
+                <div ref={threadEndRef} />
+              </Box>
+
+              <Box
+                sx={{
+                  borderTop: `1px solid ${BRAND.border}`,
+                  bgcolor: "rgba(255,255,255,0.96)",
+                  px: { xs: 1.25, sm: 2 },
+                  py: 1.35,
+                  pb: { xs: "max(12px, env(safe-area-inset-bottom))", sm: 1.5 },
+                }}
+              >
+                <Typography sx={{ fontSize: "0.7rem", fontWeight: 750, color: BRAND.soft, mb: 0.85 }}>
+                  Replying as support@loditlogistics.com
+                  {thread?.participantEmail ? ` → ${thread.participantEmail}` : ""}
+                </Typography>
+                <Stack direction="row" spacing={1} alignItems="flex-end">
+                  <TextField
+                    inputRef={composerRef}
+                    fullWidth
+                    multiline
+                    minRows={1}
+                    maxRows={6}
+                    placeholder="Write a reply…"
+                    value={replyBody}
+                    onChange={(e) => setReplyBody(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        void sendReply();
+                      }
+                    }}
+                    sx={{
+                      "& .MuiOutlinedInput-root": {
+                        borderRadius: 3.5,
+                        bgcolor: BRAND.cream,
+                        fontSize: "0.92rem",
+                        py: 0.35,
+                      },
+                    }}
                   />
                   <Button
-                    size="small"
-                    onClick={() => {
-                      setSelectedUid(null);
-                      setDetail(null);
-                    }}
+                    variant="contained"
+                    disabled={replySending || !replyBody.trim()}
+                    onClick={() => void sendReply()}
                     sx={{
-                      display: { md: "none" },
-                      textTransform: "none",
-                      fontWeight: 700,
-                      color: BRAND.navy,
+                      minWidth: 48,
+                      width: 48,
+                      height: 48,
+                      borderRadius: "16px",
+                      bgcolor: BRAND.navy,
+                      boxShadow: "0 12px 24px rgba(11,31,58,0.24)",
+                      "&:hover": { bgcolor: BRAND.navyDeep },
+                      "&.Mui-disabled": { bgcolor: "rgba(11,31,58,0.28)", color: "#fff" },
                     }}
+                    aria-label="Send reply"
                   >
-                    Back
+                    {replySending ? (
+                      <ProgressiveDots size={5} color="#fff" label="Sending" />
+                    ) : (
+                      <SendRoundedIcon sx={{ fontSize: 20 }} />
+                    )}
                   </Button>
                 </Stack>
-              </Stack>
-
-              <Divider sx={{ my: 2 }} />
-
-              {detail.attachments?.length ? (
-                <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap sx={{ mb: 1.5 }}>
-                  {detail.attachments.map((file) => (
-                    <Chip
-                      key={`${file.filename}-${file.size}`}
-                      size="small"
-                      label={file.filename}
-                      sx={{ fontWeight: 650 }}
-                    />
-                  ))}
-                </Stack>
-              ) : null}
-
-              {detail.html ? (
-                <Box
-                  sx={{
-                    fontSize: "0.92rem",
-                    lineHeight: 1.6,
-                    color: BRAND.navy,
-                    "& a": { color: BRAND.gold },
-                    "& img": { maxWidth: "100%", height: "auto" },
-                  }}
-                  dangerouslySetInnerHTML={{ __html: detail.html }}
-                />
-              ) : (
-                <Typography
-                  component="pre"
-                  sx={{
-                    m: 0,
-                    whiteSpace: "pre-wrap",
-                    fontFamily: "Segoe UI, Roboto, Helvetica, Arial, sans-serif",
-                    fontSize: "0.92rem",
-                    lineHeight: 1.6,
-                    color: BRAND.navy,
-                  }}
-                >
-                  {detail.text || "(Empty message)"}
+                <Typography sx={{ mt: 0.7, fontSize: "0.66rem", color: BRAND.soft }}>
+                  Enter to send · Shift+Enter for a new line
                 </Typography>
-              )}
-
-              {detail.canReply !== false ? (
-                <>
-                  <Divider sx={{ my: 2.25 }} />
-                  <Box
-                    sx={{
-                      border: `1px solid ${BRAND.border}`,
-                      borderRadius: 2.5,
-                      bgcolor: BRAND.cream,
-                      p: 1.5,
-                    }}
-                  >
-                    <Typography sx={{ fontSize: "0.75rem", fontWeight: 750, color: BRAND.soft, mb: 1 }}>
-                      Reply as support@loditlogistics.com
-                      {detail.from?.address ? ` → ${detail.from.address}` : ""}
-                    </Typography>
-                    <TextField
-                      fullWidth
-                      multiline
-                      minRows={4}
-                      maxRows={10}
-                      placeholder="Write your reply…"
-                      value={replyBody}
-                      onChange={(e) => setReplyBody(e.target.value)}
-                      sx={{
-                        mb: 1.25,
-                        "& .MuiOutlinedInput-root": {
-                          bgcolor: BRAND.white,
-                          borderRadius: 2,
-                          fontSize: "0.9rem",
-                        },
-                      }}
-                    />
-                    <Stack direction="row" justifyContent="flex-end">
-                      <Button
-                        variant="contained"
-                        disabled={replySending || !replyBody.trim()}
-                        onClick={() => void sendReply()}
-                        endIcon={<SendRoundedIcon sx={{ fontSize: 18 }} />}
-                        sx={{
-                          textTransform: "none",
-                          fontWeight: 800,
-                          borderRadius: 2,
-                          px: 2.25,
-                          bgcolor: BRAND.navy,
-                          boxShadow: "0 10px 24px rgba(11,31,58,0.22)",
-                          "&:hover": { bgcolor: BRAND.navyDeep },
-                          "&.Mui-disabled": { bgcolor: "rgba(11,31,58,0.35)", color: "#fff" },
-                        }}
-                      >
-                        {replySending ? "Sending…" : "Send reply"}
-                      </Button>
-                    </Stack>
-                  </Box>
-                </>
-              ) : null}
-            </Box>
-          ) : null}
+              </Box>
+            </>
+          )}
         </Box>
       </Box>
 
       <Snackbar
         open={toast.open}
-        autoHideDuration={3200}
+        autoHideDuration={2800}
         onClose={() => setToast((prev) => ({ ...prev, open: false }))}
         anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
       >
@@ -659,7 +1033,7 @@ export default function Mailbox() {
           sx={{
             borderRadius: 2.5,
             fontWeight: 700,
-            fontSize: "0.82rem",
+            fontSize: "0.8rem",
             bgcolor: toast.severity === "success" ? BRAND.navy : "#8B1E2D",
             color: "#fff",
             "& .MuiAlert-icon": { color: BRAND.gold },
