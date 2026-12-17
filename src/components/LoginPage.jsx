@@ -446,11 +446,11 @@ export default function LoginPage() {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ Email: email }),
+        body: JSON.stringify({ email }),
       });
       const data = await response.json().catch(() => ({}));
-      if (response.ok) setResetSentTo(email);
-      else setResetError(data.error || data.message || "We couldn't send the link. Try again.");
+      if (response.ok && data.success !== false) setResetSentTo(email);
+      else setResetError(data.error || data.message || "We couldn't send the password. Try again.");
     } catch {
       setResetError("Can't reach the server. Check your connection and try again.");
     } finally {
@@ -927,7 +927,7 @@ export default function LoginPage() {
                       mb: 1,
                     }}
                   >
-                    Link sent
+                    Password sent
                   </Typography>
 
                   <Typography
@@ -954,11 +954,11 @@ export default function LoginPage() {
                       px: 0.5,
                     }}
                   >
-                    We sent a secure reset link to{" "}
+                    We sent a new temporary password to{" "}
                     <Box component="span" sx={{ fontWeight: 700, color: BRAND.navy, wordBreak: "break-all" }}>
                       {resetSentTo}
                     </Box>
-                    . It may take a minute — check spam if you don&apos;t see it.
+                    . Use it to sign in, then change it in Settings. Check spam if you don&apos;t see it.
                   </Typography>
 
                   <Button
@@ -1021,7 +1021,7 @@ export default function LoginPage() {
                       px: 0.5,
                     }}
                   >
-                    Enter your registered email and we&apos;ll send a secure link to create a new password.
+                    Enter your registered email and we&apos;ll email you a new temporary password to sign in with.
                   </Typography>
 
                   <Box
@@ -1055,7 +1055,7 @@ export default function LoginPage() {
                       }
                       sx={{ ...primaryBtnSx, py: { xs: 1.55, sm: 1.7 }, mt: 0.5 }}
                     >
-                      {resetLoading ? "Sending…" : "Send reset link"}
+                      {resetLoading ? "Sending…" : "Send new password"}
                     </Button>
 
                     <Box sx={{ display: "flex", justifyContent: "center", mt: 0.25 }}>

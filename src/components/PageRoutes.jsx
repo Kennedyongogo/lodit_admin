@@ -9,6 +9,7 @@ import { canOpenPath, homeForRole } from "../auth/roleAccess";
 const Home = lazy(() => import("../Pages/Home"));
 const Settings = lazy(() => import("../Pages/Settings"));
 const Support = lazy(() => import("../Pages/Support"));
+const Mailbox = lazy(() => import("../Pages/Mailbox"));
 const Finance = lazy(() => import("../Pages/Finance"));
 const Operations = lazy(() => import("../Pages/Operations"));
 const UsersTable = lazy(() => import("./Users/UsersTable"));
@@ -27,7 +28,10 @@ function PageRoutes() {
   const location = useLocation();
   const [user, setUser] = useState(() => readStoredUser());
   const home = homeForRole(user?.role);
-  const flushTop = location.pathname === "/support" || location.pathname === "/operations";
+  const flushTop =
+    location.pathname === "/support" ||
+    location.pathname === "/operations" ||
+    location.pathname === "/mailbox";
   const compactTop =
     location.pathname === "/home" ||
     location.pathname === "/users" ||
@@ -92,6 +96,7 @@ function PageRoutes() {
             <Routes>
               <Route path="home" element={<Home />} />
               <Route path="support" element={<Support />} />
+              <Route path="mailbox" element={<Mailbox />} />
               <Route path="operations" element={<Operations />} />
               <Route path="finance" element={<Finance />} />
               <Route path="users/create" element={<Navigate to="/users" replace />} />
