@@ -457,11 +457,14 @@ function DeliveryDetail({ detail, loading, onBack, onResolved, compact }) {
 
   const patchDispute = async (status) => {
     if (!openDispute?.id) return;
-    if ((status === "resolved" || status === "rejected") && !String(notes).trim()) {
+    if (
+      (status === "resolved" || status === "rejected" || status === "approved") &&
+      !String(notes).trim()
+    ) {
       Swal.fire({
         icon: "warning",
-        title: "Add resolution notes",
-        text: "Explain the outcome for the customer record.",
+        title: "Add a message for the customer",
+        text: "This message is saved on the report and emailed to the customer.",
         confirmButtonColor: BRAND.navyDeep,
       });
       return;
@@ -575,7 +578,8 @@ function DeliveryDetail({ detail, loading, onBack, onResolved, compact }) {
             Reported {fmtWhen(openDispute.created_at)}
           </Typography>
           <TextField
-            label="Resolution notes"
+            label="Message for the customer"
+            helperText="Saved on the report and emailed from support@"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             fullWidth
