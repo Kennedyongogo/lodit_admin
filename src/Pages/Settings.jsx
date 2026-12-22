@@ -9,16 +9,13 @@ import {
   Button,
   IconButton,
   Tooltip,
-  Chip,
   CircularProgress,
   TextField,
   InputAdornment,
-  LinearProgress,
   Skeleton,
 } from "@mui/material";
 import {
   Check,
-  Close,
   Visibility,
   VisibilityOff,
   Person as PersonIcon,
@@ -29,8 +26,10 @@ import {
   Phone as PhoneIcon,
   Shield,
   PhotoCamera,
+  BadgeOutlined,
+  VerifiedUserOutlined,
 } from "@mui/icons-material";
-import { RoleBadge, UserAvatar } from "../components/Users/usersUi";
+import { UserAvatar } from "../components/Users/usersUi";
 import {
   clearPortalSession,
   getPortalToken,
@@ -48,35 +47,36 @@ const settingsShellSx = {
   pt: 0,
   pb: 0,
   overflowX: "hidden",
-  overflowY: "auto",
+  overflowY: { xs: "auto", md: "hidden" },
   WebkitOverflowScrolling: "touch",
   boxSizing: "border-box",
+  height: { md: "100%" },
 };
 
 const BRAND = {
-  navy: "#16325A",
-  navyDeep: "#061428",
-  green: "#0B1F3A",
-  greenDark: "#061428",
+  navy: "#0B1F3A",
+  navyDeep: "#071426",
+  navyMid: "#16355F",
   gold: "#F15A22",
   goldMuted: "#FF7A45",
+  canvas: "#F4F7FB",
+  line: "rgba(11,31,58,0.1)",
+  muted: "rgba(11,31,58,0.64)",
+  soft: "rgba(11,31,58,0.46)",
 };
 
-const warmCream = "var(--kd-surface-soft)";
-const textPrimary = "var(--kd-text-primary)";
-const textSecondary = "var(--kd-text-secondary)";
-const textMuted = "var(--kd-text-muted)";
+const textPrimary = BRAND.navy;
+const textSecondary = BRAND.muted;
+const textMuted = BRAND.soft;
 const successGreen = "#15803d";
-
 const fontBody = '"Plus Jakarta Sans", system-ui, sans-serif';
-const fontDisplay = '"Fraunces", "Georgia", serif';
 
 const fadeUp = {
-  hidden: { opacity: 0, y: 18 },
+  hidden: { opacity: 0, y: 14 },
   visible: (i = 0) => ({
     opacity: 1,
     y: 0,
-    transition: { delay: i * 0.08, duration: 0.45, ease: [0.22, 1, 0.36, 1] },
+    transition: { delay: i * 0.06, duration: 0.38, ease: [0.22, 1, 0.36, 1] },
   }),
 };
 
@@ -91,7 +91,7 @@ function profileSrc(userOrUrl) {
   return profileSrc(userOrUrl.profile_image_url || userOrUrl.profile_image || "");
 }
 
-function SettingsSection({ icon, title, subtitle, children, delay = 0, footer }) {
+function SettingsSection({ icon, kicker, title, subtitle, children, delay = 0, footer }) {
   return (
     <Box
       component={motion.div}
@@ -100,38 +100,51 @@ function SettingsSection({ icon, title, subtitle, children, delay = 0, footer })
       initial="hidden"
       animate="visible"
       sx={{
-        borderRadius: "14px",
-        bgcolor: "var(--kd-surface)",
-        border: "1px solid rgba(11,31,58,0.1)",
-        boxShadow: "0 12px 28px -16px rgba(20,26,58,0.1)",
+        borderRadius: "16px",
+        bgcolor: "#fff",
+        border: `1px solid ${BRAND.line}`,
+        boxShadow: "0 16px 32px -24px rgba(7,20,38,0.45)",
         overflow: "hidden",
         display: "flex",
         flexDirection: "column",
         width: "100%",
+        height: "100%",
+        minWidth: 0,
+        position: "relative",
+        "&::before": {
+          content: '""',
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 3,
+          background: `linear-gradient(90deg, ${BRAND.gold} 0%, ${BRAND.navy} 72%)`,
+        },
       }}
     >
       <Box
         sx={{
           flexShrink: 0,
           px: { xs: 1.5, sm: 2 },
-          py: { xs: 1.25, sm: 1.5 },
-          borderBottom: "1px solid rgba(11,31,58,0.08)",
-          background: `linear-gradient(135deg, ${warmCream} 0%, var(--kd-surface) 100%)`,
+          pt: { xs: 1.6, sm: 1.75 },
+          pb: { xs: 1.15, sm: 1.25 },
+          borderBottom: `1px solid ${BRAND.line}`,
+          bgcolor: BRAND.canvas,
         }}
       >
         <Stack direction="row" spacing={1.25} alignItems="center">
           <Box
             sx={{
-              width: 38,
-              height: 38,
-              borderRadius: "11px",
+              width: 40,
+              height: 40,
+              borderRadius: "12px",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              background: `linear-gradient(145deg, ${BRAND.gold} 0%, ${BRAND.green} 100%)`,
+              bgcolor: BRAND.navy,
               color: "#fff",
-              boxShadow: "0 4px 12px rgba(11,31,58,0.28)",
-              "& .MuiSvgIcon-root": { fontSize: "1.15rem" },
+              boxShadow: "inset 0 -2px 0 rgba(241,90,34,0.9)",
+              "& .MuiSvgIcon-root": { fontSize: "1.2rem" },
             }}
           >
             {icon}
@@ -139,12 +152,26 @@ function SettingsSection({ icon, title, subtitle, children, delay = 0, footer })
           <Box sx={{ minWidth: 0 }}>
             <Typography
               sx={{
-                fontFamily: fontDisplay,
-                fontWeight: 700,
-                fontSize: { xs: "1rem", sm: "1.1rem" },
-                color: textPrimary,
-                letterSpacing: "-0.02em",
+                fontFamily: fontBody,
+                fontWeight: 800,
+                fontSize: "0.66rem",
+                letterSpacing: "0.12em",
+                textTransform: "uppercase",
+                color: BRAND.gold,
                 lineHeight: 1.2,
+              }}
+            >
+              {kicker}
+            </Typography>
+            <Typography
+              sx={{
+                fontFamily: fontBody,
+                fontWeight: 800,
+                fontSize: { xs: "1.02rem", sm: "1.12rem" },
+                color: textPrimary,
+                letterSpacing: "-0.03em",
+                lineHeight: 1.2,
+                mt: 0.15,
               }}
             >
               {title}
@@ -165,15 +192,27 @@ function SettingsSection({ icon, title, subtitle, children, delay = 0, footer })
           </Box>
         </Stack>
       </Box>
-      <Box sx={{ p: { xs: 1.5, sm: 2 } }}>{children}</Box>
+      <Box
+        sx={{
+          px: { xs: 1.5, sm: 2, md: 1.75 },
+          pt: { xs: 1.5, sm: 2, md: 1.6 },
+          pb: { xs: 1.5, sm: 1.75, md: 1.35 },
+          flex: 1,
+          minHeight: 0,
+          display: "flex",
+          flexDirection: "column",
+        }}
+      >
+        {children}
+      </Box>
       {footer ? (
         <Box
           sx={{
             flexShrink: 0,
             px: { xs: 1.5, sm: 2 },
-            py: 1.25,
-            borderTop: "1px solid rgba(11,31,58,0.08)",
-            bgcolor: warmCream,
+            py: 1.15,
+            borderTop: `1px solid ${BRAND.line}`,
+            bgcolor: "#fff",
             display: "flex",
             justifyContent: { xs: "stretch", sm: "flex-end" },
           }}
@@ -187,21 +226,46 @@ function SettingsSection({ icon, title, subtitle, children, delay = 0, footer })
 
 function PasswordCriterion({ met, label }) {
   return (
-    <Chip
-      size="small"
-      icon={met ? <Check sx={{ fontSize: "14px !important" }} /> : <Close sx={{ fontSize: "14px !important" }} />}
-      label={label}
+    <Box
       sx={{
-        fontFamily: fontBody,
-        fontSize: "0.7rem",
-        fontWeight: 600,
-        height: 26,
-        bgcolor: met ? "rgba(21,128,61,0.1)" : "rgba(11,31,58,0.05)",
-        color: met ? successGreen : textMuted,
-        border: `1px solid ${met ? "rgba(21,128,61,0.22)" : "rgba(11,31,58,0.08)"}`,
-        "& .MuiChip-icon": { color: met ? successGreen : textMuted },
+        display: "flex",
+        alignItems: "center",
+        gap: 0.6,
+        minWidth: 0,
+        px: 0.85,
+        py: 0.45,
+        borderRadius: "8px",
+        bgcolor: met ? "rgba(21,128,61,0.08)" : "rgba(11,31,58,0.04)",
+        border: `1px solid ${met ? "rgba(21,128,61,0.2)" : BRAND.line}`,
       }}
-    />
+    >
+      <Box
+        sx={{
+          width: 16,
+          height: 16,
+          borderRadius: "50%",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexShrink: 0,
+          bgcolor: met ? successGreen : "rgba(11,31,58,0.12)",
+          color: "#fff",
+        }}
+      >
+        {met ? <Check sx={{ fontSize: 12 }} /> : null}
+      </Box>
+      <Typography
+        sx={{
+          fontFamily: fontBody,
+          fontSize: "0.7rem",
+          fontWeight: 700,
+          color: met ? successGreen : textMuted,
+          whiteSpace: "nowrap",
+        }}
+      >
+        {label}
+      </Typography>
+    </Box>
   );
 }
 
@@ -210,48 +274,55 @@ function SettingsSkeleton() {
     <Box sx={settingsShellSx}>
       <Stack
         spacing={1.25}
-        sx={{ width: "100%", p: { xs: 1.25, sm: 1.5, md: 2 }, boxSizing: "border-box" }}
+        sx={{
+          width: "100%",
+          height: { md: "100%" },
+          minHeight: { md: 0 },
+          p: { xs: 1.25, sm: 1.5, md: 1.75 },
+          boxSizing: "border-box",
+        }}
       >
         <Box
           sx={{
-            borderRadius: "14px",
-            p: { xs: 1.5, sm: 2, md: 2.5 },
-            background: `linear-gradient(135deg, ${BRAND.green} 0%, ${BRAND.navyDeep} 100%)`,
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" },
+            gap: { xs: 1.25, sm: 1.5 },
+            width: "100%",
+            minWidth: 0,
+            flex: { md: 1 },
+            minHeight: { md: 0 },
           }}
         >
-          <Stack direction="row" spacing={1.5} alignItems="center">
-            <Skeleton variant="circular" width={48} height={48} sx={{ bgcolor: "rgba(255,255,255,0.2)" }} />
-            <Box sx={{ flex: 1 }}>
-              <Skeleton variant="rounded" width={72} height={22} sx={{ bgcolor: "rgba(255,255,255,0.2)", mb: 0.75 }} />
-              <Skeleton variant="text" width="40%" height={22} sx={{ bgcolor: "rgba(255,255,255,0.25)" }} />
-              <Skeleton variant="text" width="55%" height={16} sx={{ bgcolor: "rgba(255,255,255,0.18)" }} />
-            </Box>
-          </Stack>
-        </Box>
-        {[0, 1].map((i) => (
-          <Box
-            key={i}
-            sx={{
-              borderRadius: "14px",
-              border: "1px solid rgba(11,31,58,0.1)",
-              bgcolor: "var(--kd-surface)",
-              p: 2,
-            }}
-          >
-            <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 2 }}>
-              <Skeleton variant="rounded" width={38} height={38} sx={{ borderRadius: "11px" }} />
-              <Box sx={{ flex: 1 }}>
-                <Skeleton variant="text" width="35%" height={18} />
-                <Skeleton variant="text" width="55%" height={14} />
+          {[0, 1].map((i) => (
+            <Box
+              key={i}
+              sx={{
+                borderRadius: "16px",
+                border: `1px solid ${BRAND.line}`,
+                bgcolor: "#fff",
+                overflow: "hidden",
+                minWidth: 0,
+              }}
+            >
+              <Box sx={{ height: 3, bgcolor: BRAND.gold }} />
+              <Box sx={{ p: 2 }}>
+                <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 2 }}>
+                  <Skeleton variant="rounded" width={40} height={40} sx={{ borderRadius: "12px" }} />
+                  <Box sx={{ flex: 1 }}>
+                    <Skeleton variant="text" width="28%" height={12} />
+                    <Skeleton variant="text" width="42%" height={20} />
+                    <Skeleton variant="text" width="62%" height={14} />
+                  </Box>
+                </Stack>
+                <Stack spacing={1.5}>
+                  <Skeleton variant="rounded" height={52} sx={{ borderRadius: "12px" }} />
+                  <Skeleton variant="rounded" height={52} sx={{ borderRadius: "12px" }} />
+                  <Skeleton variant="rounded" height={52} sx={{ borderRadius: "12px" }} />
+                </Stack>
               </Box>
-            </Stack>
-            <Stack spacing={1.5}>
-              <Skeleton variant="rounded" height={48} sx={{ borderRadius: "12px" }} />
-              <Skeleton variant="rounded" height={48} sx={{ borderRadius: "12px" }} />
-              <Skeleton variant="rounded" height={48} sx={{ borderRadius: "12px" }} />
-            </Stack>
-          </Box>
-        ))}
+            </Box>
+          ))}
+        </Box>
       </Stack>
     </Box>
   );
@@ -260,40 +331,42 @@ function SettingsSkeleton() {
 const inputSx = {
   "& .MuiOutlinedInput-root": {
     borderRadius: "12px",
-    bgcolor: "var(--kd-surface)",
+    bgcolor: BRAND.canvas,
     fontFamily: fontBody,
-    transition: "all 0.22s ease",
-    "& fieldset": { borderColor: "rgba(11,31,58,0.18)", borderWidth: "1.5px" },
-    "&:hover fieldset": { borderColor: "rgba(11,31,58,0.4)" },
+    minHeight: 48,
+    transition: "border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease",
+    "& fieldset": { borderColor: "rgba(11,31,58,0.14)", borderWidth: "1.5px" },
+    "&:hover fieldset": { borderColor: "rgba(11,31,58,0.32)" },
+    "&.Mui-focused": { bgcolor: "#fff" },
     "&.Mui-focused fieldset": {
-      borderColor: BRAND.green,
+      borderColor: BRAND.gold,
       borderWidth: "2px",
-      boxShadow: "0 0 0 3px rgba(11,31,58,0.1)",
+      boxShadow: "0 0 0 3px rgba(241,90,34,0.12)",
     },
   },
   "& .MuiInputLabel-root": {
     fontFamily: fontBody,
-    fontWeight: 500,
+    fontWeight: 600,
     color: textMuted,
-    "&.Mui-focused": { color: BRAND.green, fontWeight: 600 },
+    "&.Mui-focused": { color: BRAND.navy, fontWeight: 700 },
   },
-  "& .MuiInputBase-input": { fontWeight: 500, color: textPrimary },
+  "& .MuiInputBase-input": { fontWeight: 650, color: textPrimary },
 };
 
 const primaryBtnSx = {
   fontFamily: fontBody,
-  fontWeight: 700,
+  fontWeight: 800,
   textTransform: "none",
   borderRadius: "12px",
-  px: 2.5,
+  px: 2.4,
   py: 1,
+  minHeight: 42,
   width: { xs: "100%", sm: "auto" },
-  background: `linear-gradient(135deg, ${BRAND.gold} 0%, ${BRAND.goldMuted} 100%)`,
-  color: BRAND.navyDeep,
-  boxShadow: "0 8px 24px -4px rgba(160,128,40,0.4)",
-  "&:hover": {
-    background: `linear-gradient(135deg, ${BRAND.goldMuted} 0%, ${BRAND.gold} 100%)`,
-  },
+  bgcolor: BRAND.gold,
+  color: "#fff",
+  boxShadow: "0 10px 18px -12px rgba(241,90,34,0.9)",
+  "&:hover": { bgcolor: BRAND.goldMuted, boxShadow: "0 12px 20px -12px rgba(241,90,34,0.95)" },
+  "&.Mui-disabled": { bgcolor: "rgba(241,90,34,0.45)", color: "#fff" },
 };
 
 export default function Settings({ user }) {
@@ -404,6 +477,14 @@ export default function Settings({ user }) {
   };
 
   const effectiveId = currentUser?.id || user?.id;
+  const strengthLabel =
+    passwordStrength === 0
+      ? "Waiting"
+      : passwordStrength === 100
+        ? "Ready"
+        : passwordStrength >= 60
+          ? "Building"
+          : "Needs work";
 
   const logoutAndRedirect = () => {
     clearPortalSession();
@@ -419,7 +500,7 @@ export default function Settings({ user }) {
         icon: "error",
         title: "Passwords do not match",
         text: "Please make sure your new password and confirmation are identical.",
-        confirmButtonColor: BRAND.green,
+        confirmButtonColor: BRAND.navy,
       });
       return;
     }
@@ -435,7 +516,7 @@ export default function Settings({ user }) {
         icon: "error",
         title: "Weak password",
         text: "Enter a strong password matching all requirements.",
-        confirmButtonColor: BRAND.green,
+        confirmButtonColor: BRAND.navy,
       });
       return;
     }
@@ -448,7 +529,7 @@ export default function Settings({ user }) {
           icon: "error",
           title: "Not authenticated",
           text: "Please sign in again.",
-          confirmButtonColor: BRAND.green,
+          confirmButtonColor: BRAND.navy,
         });
         setPLoading(false);
         return;
@@ -477,7 +558,7 @@ export default function Settings({ user }) {
           icon: "success",
           title: "Password updated",
           html: "Your password has been changed.<br/><br/>You will be signed out shortly — sign in again with your <strong>new password</strong>.",
-          confirmButtonColor: BRAND.green,
+          confirmButtonColor: BRAND.navy,
           timer: 4000,
           timerProgressBar: true,
           allowOutsideClick: false,
@@ -488,7 +569,7 @@ export default function Settings({ user }) {
           icon: "error",
           title: "Update failed",
           text: data.message || "Failed to update password.",
-          confirmButtonColor: BRAND.green,
+          confirmButtonColor: BRAND.navy,
         });
       }
     } catch {
@@ -496,7 +577,7 @@ export default function Settings({ user }) {
         icon: "error",
         title: "Update failed",
         text: "Something went wrong. Please try again.",
-        confirmButtonColor: BRAND.green,
+        confirmButtonColor: BRAND.navy,
       });
     }
     setPLoading(false);
@@ -508,7 +589,7 @@ export default function Settings({ user }) {
         icon: "warning",
         title: "Missing fields",
         text: "Full name and email are required.",
-        confirmButtonColor: BRAND.green,
+        confirmButtonColor: BRAND.navy,
       });
       return;
     }
@@ -521,7 +602,7 @@ export default function Settings({ user }) {
           icon: "error",
           title: "Not authenticated",
           text: "Please sign in again.",
-          confirmButtonColor: BRAND.green,
+          confirmButtonColor: BRAND.navy,
         });
         setDLoading(false);
         return;
@@ -550,7 +631,6 @@ export default function Settings({ user }) {
             ...nextUser,
             profile_image_url: avatarData.data.profile_image_url,
           };
-          // Refresh navbar immediately after photo upload.
           publishUser(nextUser);
         }
       }
@@ -581,7 +661,7 @@ export default function Settings({ user }) {
           icon: "success",
           title: "Profile saved",
           text: "Your profile has been updated successfully.",
-          confirmButtonColor: BRAND.green,
+          confirmButtonColor: BRAND.navy,
           timer: 1600,
           showConfirmButton: false,
         });
@@ -591,7 +671,7 @@ export default function Settings({ user }) {
           icon: "success",
           title: "Photo updated",
           text: data.message || "Profile photo saved. Other profile fields could not be updated yet.",
-          confirmButtonColor: BRAND.green,
+          confirmButtonColor: BRAND.navy,
           timer: 2000,
           showConfirmButton: false,
         });
@@ -600,7 +680,7 @@ export default function Settings({ user }) {
           icon: "error",
           title: "Update failed",
           text: data.message || "Failed to update profile.",
-          confirmButtonColor: BRAND.green,
+          confirmButtonColor: BRAND.navy,
         });
       }
     } catch (error) {
@@ -609,7 +689,7 @@ export default function Settings({ user }) {
         icon: "error",
         title: "Update failed",
         text: error.message || "Failed to update profile. Please try again.",
-        confirmButtonColor: BRAND.green,
+        confirmButtonColor: BRAND.navy,
       });
     }
     setDLoading(false);
@@ -622,377 +702,352 @@ export default function Settings({ user }) {
   return (
     <Box sx={settingsShellSx}>
       <Stack
-        spacing={{ xs: 1.25, sm: 1.5 }}
+        spacing={0}
         sx={{
           width: "100%",
           maxWidth: "100%",
           minWidth: 0,
           boxSizing: "border-box",
-          p: { xs: 1.25, sm: 1.5, md: 2 },
-          pb: { xs: 2, sm: 2.5 },
-        }}
-      >
-      <Box
-        component={motion.div}
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        sx={{
-          flexShrink: 0,
-          width: "100%",
-          maxWidth: "100%",
-          boxSizing: "border-box",
-          borderRadius: "14px",
-          p: { xs: 1.5, sm: 2, md: 2.5 },
-          background: `linear-gradient(135deg, ${BRAND.green} 0%, ${BRAND.navyDeep} 100%)`,
-          color: "#fff",
-          position: "relative",
-          overflow: "hidden",
-          boxShadow: "0 12px 28px -16px rgba(20,26,58,0.1)",
+          height: { md: "100%" },
+          minHeight: { md: 0 },
+          p: { xs: 1.25, sm: 1.5, md: 1.75 },
+          pb: { xs: 2, sm: 2.5, md: 1.75 },
         }}
       >
         <Box
           sx={{
-            position: "absolute",
-            top: -36,
-            right: -16,
-            width: 140,
-            height: 140,
-            borderRadius: "50%",
-            bgcolor: "rgba(241,90,34,0.18)",
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" },
+            gap: { xs: 1.25, sm: 1.5 },
+            alignItems: "stretch",
+            width: "100%",
+            minWidth: 0,
+            flex: { md: 1 },
+            minHeight: { md: 0 },
+            height: { md: "100%" },
           }}
-        />
-        <Stack
-          direction="row"
-          spacing={1.5}
-          alignItems="center"
-          sx={{ position: "relative", zIndex: 1 }}
         >
-          <UserAvatar
-            name={form.full_name}
-            role={currentUser?.role || "admin"}
-            src={profilePreview || currentUser}
-            size={48}
-          />
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Box sx={{ mb: 0.5 }}>
-              <RoleBadge role={currentUser?.role} />
-            </Box>
-            <Typography
-              sx={{
-                fontFamily: fontDisplay,
-                fontWeight: 700,
-                fontSize: { xs: "1.15rem", sm: "1.3rem" },
-                letterSpacing: "-0.03em",
-                lineHeight: 1.15,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {form.full_name || "Your account"}
-            </Typography>
-            <Typography
-              sx={{
-                fontFamily: fontBody,
-                fontSize: "0.8rem",
-                opacity: 0.88,
-                mt: 0.25,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {form.email || "Manage your profile and security"}
-            </Typography>
-          </Box>
-        </Stack>
-      </Box>
-
-        <SettingsSection
-          icon={<PersonIcon />}
-          title="Profile"
-          subtitle="Photo, contact details, and account identity"
-          delay={1}
-          footer={
-            <Button
-              variant="contained"
-              onClick={handleUserUpdate}
-              disabled={dloading}
-              startIcon={dloading ? <CircularProgress size={18} color="inherit" /> : <SaveIcon />}
-              sx={primaryBtnSx}
-            >
-              {dloading ? "Saving…" : "Save profile"}
-            </Button>
-          }
-        >
-          <Stack spacing={{ xs: 1.75, sm: 2 }}>
-            <Stack direction="row" spacing={1.5} alignItems="center">
-              <UserAvatar
-                name={form.full_name}
-                role={currentUser?.role || "admin"}
-                src={profilePreview || currentUser}
-                size={64}
-              />
-              <Box sx={{ minWidth: 0 }}>
-                <Button
-                  component="label"
-                  startIcon={<PhotoCamera />}
-                  variant="outlined"
-                  size="small"
-                  sx={{
-                    fontFamily: fontBody,
-                    textTransform: "none",
-                    fontWeight: 600,
-                    borderRadius: "10px",
-                    borderColor: "rgba(11,31,58,0.3)",
-                    color: BRAND.green,
-                    "&:hover": { borderColor: BRAND.green, bgcolor: "rgba(11,31,58,0.06)" },
-                  }}
-                >
-                  {profilePreview ? "Change photo" : "Upload photo"}
-                  <input
-                    type="file"
-                    hidden
-                    accept="image/jpeg,image/png,image/webp,image/gif"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      setProfileFile(file);
-                      setProfilePreview(URL.createObjectURL(file));
-                    }}
-                  />
-                </Button>
-                <Typography sx={{ fontSize: "0.72rem", color: textSecondary, mt: 0.5 }}>
-                  JPEG, PNG, or WebP · max 5MB
-                </Typography>
-              </Box>
-            </Stack>
-
-            <TextField
-              label="Full name"
-              value={form.full_name}
-              onChange={(e) => setForm({ ...form, full_name: e.target.value })}
-              fullWidth
-              required
-              size="small"
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <PersonIcon sx={{ color: BRAND.green, fontSize: 20 }} />
-                  </InputAdornment>
-                ),
-              }}
-              sx={inputSx}
-            />
-
-            <TextField
-              label="Email address"
-              type="email"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              fullWidth
-              required
-              size="small"
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <EmailIcon sx={{ color: BRAND.green, fontSize: 20 }} />
-                  </InputAdornment>
-                ),
-              }}
-              sx={inputSx}
-            />
-
-            <TextField
-              label="Phone"
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              fullWidth
-              size="small"
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <PhoneIcon sx={{ color: BRAND.green, fontSize: 20 }} />
-                  </InputAdornment>
-                ),
-              }}
-              sx={inputSx}
-            />
-
-            <Box
-              sx={{
-                p: 1.5,
-                borderRadius: "12px",
-                bgcolor: warmCream,
-                border: "1px solid rgba(11,31,58,0.1)",
-              }}
-            >
-              <Typography
-                sx={{
-                  fontFamily: fontBody,
-                  fontSize: "0.68rem",
-                  fontWeight: 700,
-                  color: textMuted,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.08em",
-                }}
+          <SettingsSection
+            icon={<BadgeOutlined />}
+            kicker="Operations desk"
+            title="Operator profile"
+            subtitle="Photo and contact details used across the portal"
+            delay={1}
+            footer={
+              <Button
+                variant="contained"
+                onClick={handleUserUpdate}
+                disabled={dloading}
+                startIcon={dloading ? <CircularProgress size={18} color="inherit" /> : <SaveIcon />}
+                sx={primaryBtnSx}
               >
-                Role
-              </Typography>
-              <Box sx={{ mt: 0.75 }}>
-                <RoleBadge role={currentUser?.role} />
-              </Box>
-            </Box>
-          </Stack>
-        </SettingsSection>
-
-        <SettingsSection
-          icon={<SecurityIcon />}
-          title="Security"
-          subtitle="Update your password to keep your account safe"
-          delay={2}
-          footer={
-            <Button
-              type="submit"
-              form="password-form"
-              variant="contained"
-              disabled={ploading}
-              startIcon={ploading ? <CircularProgress size={18} color="inherit" /> : <LockIcon />}
-              sx={primaryBtnSx}
+                {dloading ? "Saving…" : "Save profile"}
+              </Button>
+            }
+          >
+            <Stack
+              spacing={{ xs: 1.5, md: 1.35 }}
+              sx={{ flex: 1, minHeight: 0, justifyContent: "space-between" }}
             >
-              {ploading ? "Updating…" : "Update password"}
-            </Button>
-          }
-        >
-          <Box component="form" id="password-form" onSubmit={handlePasswordUpdate}>
-            <Stack spacing={{ xs: 1.5, sm: 1.75 }}>
               <Box
                 sx={{
-                  p: 1.5,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1.5,
+                  p: 1.25,
                   borderRadius: "14px",
-                  bgcolor: warmCream,
-                  border: "1px solid rgba(11,31,58,0.1)",
+                  bgcolor: BRAND.canvas,
+                  border: `1px solid ${BRAND.line}`,
                 }}
               >
-                <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.75 }}>
-                  <Typography
-                    sx={{
-                      fontFamily: fontBody,
-                      fontWeight: 700,
-                      fontSize: "0.8rem",
-                      color: BRAND.greenDark,
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 0.75,
-                    }}
-                  >
-                    <LockIcon sx={{ fontSize: 16 }} />
-                    Password strength
-                  </Typography>
-                  <Typography
-                    sx={{
-                      fontFamily: fontBody,
-                      fontSize: "0.72rem",
-                      fontWeight: 700,
-                      color: passwordStrength === 100 ? successGreen : textSecondary,
-                    }}
-                  >
-                    {passwordStrength}%
-                  </Typography>
-                </Stack>
-                <LinearProgress
-                  variant="determinate"
-                  value={passwordStrength}
+                <Box
                   sx={{
-                    height: 7,
-                    borderRadius: 4,
-                    mb: 1.25,
-                    bgcolor: "rgba(11,31,58,0.06)",
-                    "& .MuiLinearProgress-bar": {
-                      borderRadius: 4,
-                      background:
-                        passwordStrength === 100
-                          ? `linear-gradient(90deg, ${successGreen}, #22C55E)`
-                          : `linear-gradient(90deg, ${BRAND.gold}, ${BRAND.green})`,
-                    },
+                    p: "3px",
+                    borderRadius: "50%",
+                    background: `linear-gradient(135deg, ${BRAND.gold} 0%, ${BRAND.navy} 100%)`,
+                    flexShrink: 0,
                   }}
-                />
-                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.6 }}>
-                  <PasswordCriterion met={passwordCriteria.length} label="8+ chars" />
-                  <PasswordCriterion met={passwordCriteria.uppercase} label="Uppercase" />
-                  <PasswordCriterion met={passwordCriteria.lowercase} label="Lowercase" />
-                  <PasswordCriterion met={passwordCriteria.digit} label="Digit" />
-                  <PasswordCriterion met={passwordCriteria.special} label="Special" />
+                >
+                  <UserAvatar
+                    name={form.full_name}
+                    role={currentUser?.role || "admin"}
+                    src={profilePreview || currentUser}
+                    size={58}
+                  />
+                </Box>
+                <Box sx={{ minWidth: 0, flex: 1 }}>
+                  <Typography
+                    noWrap
+                    sx={{
+                      fontFamily: fontBody,
+                      fontWeight: 800,
+                      color: BRAND.navy,
+                      fontSize: "0.95rem",
+                      letterSpacing: "-0.02em",
+                    }}
+                  >
+                    {form.full_name || "Operator"}
+                  </Typography>
+                  <Typography
+                    noWrap
+                    sx={{ fontFamily: fontBody, fontSize: "0.74rem", color: textSecondary, mt: 0.15 }}
+                  >
+                    {form.email || "Portal contact"}
+                  </Typography>
+                  <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.85 }} flexWrap="wrap" useFlexGap>
+                    <Button
+                      component="label"
+                      startIcon={<PhotoCamera />}
+                      variant="outlined"
+                      size="small"
+                      sx={{
+                        fontFamily: fontBody,
+                        textTransform: "none",
+                        fontWeight: 700,
+                        borderRadius: "10px",
+                        borderColor: "rgba(11,31,58,0.22)",
+                        color: BRAND.navy,
+                        bgcolor: "#fff",
+                        "&:hover": { borderColor: BRAND.navy, bgcolor: "rgba(11,31,58,0.04)" },
+                      }}
+                    >
+                      {profilePreview ? "Change photo" : "Upload photo"}
+                      <input
+                        type="file"
+                        hidden
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          setProfileFile(file);
+                          setProfilePreview(URL.createObjectURL(file));
+                        }}
+                      />
+                    </Button>
+                    <Typography sx={{ fontFamily: fontBody, fontSize: "0.7rem", color: textMuted }}>
+                      JPEG, PNG, WebP · 5MB
+                    </Typography>
+                  </Stack>
                 </Box>
               </Box>
 
-              {[
-                { key: "oldPassword", label: "Current password", value: oldPassword, setter: setOldPassword },
-                { key: "newPassword", label: "New password", value: newPassword, setter: setNewPassword },
-                {
-                  key: "confirmPassword",
-                  label: "Confirm password",
-                  value: confirmPassword,
-                  setter: setConfirmPassword,
-                },
-              ].map((field) => (
-                <TextField
-                  key={field.key}
-                  label={field.label}
-                  type={showPasswords[field.key] ? "text" : "password"}
-                  value={field.value}
-                  onChange={(e) => field.setter(e.target.value)}
-                  fullWidth
-                  size="small"
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <LockIcon sx={{ color: BRAND.green, fontSize: 20 }} />
-                      </InputAdornment>
-                    ),
-                    endAdornment: (
-                      <InputAdornment position="end">
-                        <Tooltip title={showPasswords[field.key] ? "Hide" : "Show"}>
-                          <IconButton
-                            onClick={() => togglePasswordVisibility(field.key)}
-                            edge="end"
-                            size="small"
-                            sx={{ color: textMuted, "&:hover": { color: BRAND.green } }}
-                          >
-                            {showPasswords[field.key] ? (
-                              <VisibilityOff fontSize="small" />
-                            ) : (
-                              <Visibility fontSize="small" />
-                            )}
-                          </IconButton>
-                        </Tooltip>
-                      </InputAdornment>
-                    ),
-                  }}
-                  sx={inputSx}
-                />
-              ))}
-
-              <Box
-                sx={{
-                  p: 1.5,
-                  borderRadius: "12px",
-                  bgcolor: "rgba(11,31,58,0.06)",
-                  border: "1px solid rgba(11,31,58,0.12)",
-                  display: "flex",
-                  gap: 1,
-                  alignItems: "flex-start",
+              <TextField
+                label="Full name"
+                value={form.full_name}
+                onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+                fullWidth
+                required
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <PersonIcon sx={{ color: BRAND.navyMid, fontSize: 20 }} />
+                    </InputAdornment>
+                  ),
                 }}
-              >
-                <Shield sx={{ fontSize: 18, color: BRAND.green, mt: 0.1, flexShrink: 0 }} />
-                <Typography sx={{ fontFamily: fontBody, fontSize: "0.75rem", color: textSecondary, lineHeight: 1.5 }}>
-                  Use a unique password. After updating, you&apos;ll be signed out and need to sign in again.
-                </Typography>
-              </Box>
+                sx={inputSx}
+              />
+
+              <TextField
+                label="Work email"
+                type="email"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                fullWidth
+                required
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <EmailIcon sx={{ color: BRAND.navyMid, fontSize: 20 }} />
+                    </InputAdornment>
+                  ),
+                }}
+                sx={inputSx}
+              />
+
+              <TextField
+                label="Dispatch phone"
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                fullWidth
+                helperText="Account alerts and operational contact."
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <PhoneIcon sx={{ color: BRAND.navyMid, fontSize: 20 }} />
+                    </InputAdornment>
+                  ),
+                }}
+                sx={{
+                  ...inputSx,
+                  "& .MuiFormHelperText-root": {
+                    fontFamily: fontBody,
+                    mx: 0.25,
+                    color: textMuted,
+                  },
+                }}
+              />
             </Stack>
-          </Box>
-        </SettingsSection>
+          </SettingsSection>
+
+          <SettingsSection
+            icon={<VerifiedUserOutlined />}
+            kicker="Portal access"
+            title="Sign-in security"
+            subtitle="Keep this operations account protected"
+            delay={2}
+            footer={
+              <Button
+                type="submit"
+                form="password-form"
+                variant="contained"
+                disabled={ploading}
+                startIcon={ploading ? <CircularProgress size={18} color="inherit" /> : <LockIcon />}
+                sx={primaryBtnSx}
+              >
+                {ploading ? "Updating…" : "Update password"}
+              </Button>
+            }
+          >
+            <Box
+              component="form"
+              id="password-form"
+              onSubmit={handlePasswordUpdate}
+              sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}
+            >
+              <Stack
+                spacing={{ xs: 1.35, md: 1.15 }}
+                sx={{ flex: 1, minHeight: 0, justifyContent: "space-between" }}
+              >
+                <Box
+                  sx={{
+                    p: 1.25,
+                    borderRadius: "14px",
+                    bgcolor: BRAND.canvas,
+                    border: `1px solid ${BRAND.line}`,
+                  }}
+                >
+                  <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.85 }}>
+                    <Typography
+                      sx={{
+                        fontFamily: fontBody,
+                        fontWeight: 800,
+                        fontSize: "0.78rem",
+                        color: BRAND.navy,
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 0.7,
+                      }}
+                    >
+                      <SecurityIcon sx={{ fontSize: 16, color: BRAND.gold }} />
+                      Password strength
+                    </Typography>
+                    <Typography
+                      sx={{
+                        fontFamily: fontBody,
+                        fontSize: "0.72rem",
+                        fontWeight: 800,
+                        color: passwordStrength === 100 ? successGreen : BRAND.navy,
+                      }}
+                    >
+                      {strengthLabel} · {passwordStrength}%
+                    </Typography>
+                  </Stack>
+                  <Stack direction="row" spacing={0.6} sx={{ mb: 1 }}>
+                    {[0, 1, 2, 3, 4].map((step) => {
+                      const filled = passwordStrength >= (step + 1) * 20;
+                      return (
+                        <Box
+                          key={step}
+                          sx={{
+                            flex: 1,
+                            height: 6,
+                            borderRadius: 99,
+                            bgcolor: filled
+                              ? passwordStrength === 100
+                                ? successGreen
+                                : BRAND.gold
+                              : "rgba(11,31,58,0.1)",
+                          }}
+                        />
+                      );
+                    })}
+                  </Stack>
+                  <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.6 }}>
+                    <PasswordCriterion met={passwordCriteria.length} label="8+ characters" />
+                    <PasswordCriterion met={passwordCriteria.uppercase} label="Uppercase" />
+                    <PasswordCriterion met={passwordCriteria.lowercase} label="Lowercase" />
+                    <PasswordCriterion met={passwordCriteria.digit} label="Number" />
+                    <PasswordCriterion met={passwordCriteria.special} label="Symbol" />
+                  </Box>
+                </Box>
+
+                {[
+                  { key: "oldPassword", label: "Current password", value: oldPassword, setter: setOldPassword },
+                  { key: "newPassword", label: "New password", value: newPassword, setter: setNewPassword },
+                  {
+                    key: "confirmPassword",
+                    label: "Confirm password",
+                    value: confirmPassword,
+                    setter: setConfirmPassword,
+                  },
+                ].map((field) => (
+                  <TextField
+                    key={field.key}
+                    label={field.label}
+                    type={showPasswords[field.key] ? "text" : "password"}
+                    value={field.value}
+                    onChange={(e) => field.setter(e.target.value)}
+                    fullWidth
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <LockIcon sx={{ color: BRAND.navyMid, fontSize: 20 }} />
+                        </InputAdornment>
+                      ),
+                      endAdornment: (
+                        <InputAdornment position="end">
+                          <Tooltip title={showPasswords[field.key] ? "Hide" : "Show"}>
+                            <IconButton
+                              onClick={() => togglePasswordVisibility(field.key)}
+                              edge="end"
+                              size="small"
+                              sx={{ color: textMuted, "&:hover": { color: BRAND.navy } }}
+                            >
+                              {showPasswords[field.key] ? (
+                                <VisibilityOff fontSize="small" />
+                              ) : (
+                                <Visibility fontSize="small" />
+                              )}
+                            </IconButton>
+                          </Tooltip>
+                        </InputAdornment>
+                      ),
+                    }}
+                    sx={inputSx}
+                  />
+                ))}
+
+                <Box
+                  sx={{
+                    px: 1.25,
+                    py: 1,
+                    borderRadius: "12px",
+                    bgcolor: "rgba(241,90,34,0.08)",
+                    border: "1px solid rgba(241,90,34,0.18)",
+                    display: "flex",
+                    gap: 1,
+                    alignItems: "flex-start",
+                  }}
+                >
+                  <Shield sx={{ fontSize: 18, color: BRAND.gold, mt: 0.1, flexShrink: 0 }} />
+                  <Typography sx={{ fontFamily: fontBody, fontSize: "0.74rem", color: textSecondary, lineHeight: 1.45 }}>
+                    Use a unique password. After the update, this desk signs out and asks for the new password.
+                  </Typography>
+                </Box>
+              </Stack>
+            </Box>
+          </SettingsSection>
+        </Box>
       </Stack>
     </Box>
   );

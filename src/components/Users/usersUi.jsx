@@ -286,7 +286,7 @@ export function RoleTabs({ activeTab, onChange, tabs, spread }) {
                 letterSpacing: "-0.01em",
                 bgcolor: selected ? primaryGreen : "transparent",
                 color: selected ? "#fff" : textSecondary,
-                boxShadow: selected ? "0 6px 16px rgba(11,31,58,0.28)" : "none",
+                boxShadow: selected ? "inset 0 -3px 0 #F15A22, 0 6px 16px rgba(11,31,58,0.18)" : "none",
                 transition: "all 0.2s ease",
                 whiteSpace: "nowrap",
                 overflow: "hidden",
@@ -399,19 +399,39 @@ export function PremiumDialog({ open, onClose, title, subtitle, icon, children, 
       maxWidth={maxWidth}
       fullWidth
       slotProps={{
-        backdrop: { sx: { bgcolor: "rgba(20, 26, 58, 0.28)", backdropFilter: "blur(4px)" } },
+        backdrop: { sx: { bgcolor: "rgba(7, 20, 38, 0.42)", backdropFilter: "blur(8px)" } },
         paper: {
           sx: {
-            borderRadius: "20px",
+            borderRadius: "22px",
             overflow: "hidden",
             bgcolor: "var(--kd-surface)",
-            boxShadow: "0 24px 64px -12px rgba(20,26,58,0.22)",
+            boxShadow: "0 28px 70px -18px rgba(7,20,38,0.45)",
             border: "1px solid rgba(11,31,58,0.1)",
+            backgroundImage: "none",
           },
         },
       }}
     >
-      <Box sx={{ px: 3, pt: 3, pb: 1, position: "relative" }}>
+      <Box
+        sx={{
+          px: { xs: 2, sm: 2.75 },
+          pt: { xs: 2, sm: 2.35 },
+          pb: 1.5,
+          position: "relative",
+          background: `linear-gradient(135deg, ${primaryGreen} 0%, #16355F 100%)`,
+          color: "#fff",
+        }}
+      >
+        <Box
+          sx={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 3,
+            background: `linear-gradient(90deg, ${accentGold} 0%, #FF7A45 42%, transparent 100%)`,
+          }}
+        />
         <IconButton
           onClick={onClose}
           aria-label="Close"
@@ -419,9 +439,10 @@ export function PremiumDialog({ open, onClose, title, subtitle, icon, children, 
             position: "absolute",
             top: 12,
             right: 12,
-            bgcolor: warmCream,
-            color: textSecondary,
-            "&:hover": { bgcolor: primaryLight, color: primaryGreen },
+            bgcolor: "rgba(255,255,255,0.12)",
+            color: "#fff",
+            border: "1px solid rgba(255,255,255,0.18)",
+            "&:hover": { bgcolor: "rgba(241,90,34,0.9)", color: "#fff" },
           }}
         >
           <CloseIcon fontSize="small" />
@@ -430,50 +451,64 @@ export function PremiumDialog({ open, onClose, title, subtitle, icon, children, 
           {icon ? (
             <Box
               sx={{
-                width: 48,
-                height: 48,
+                width: 46,
+                height: 46,
                 borderRadius: "14px",
-                background: `linear-gradient(145deg, ${accentGold}, ${primaryGreen})`,
+                bgcolor: "rgba(255,255,255,0.12)",
+                border: "1px solid rgba(255,255,255,0.2)",
                 color: "#fff",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                boxShadow: "0 8px 20px rgba(11,31,58,0.28)",
+                boxShadow: "inset 0 -2px 0 rgba(241,90,34,0.95)",
               }}
             >
               {icon}
             </Box>
           ) : null}
-          <Box>
+          <Box sx={{ minWidth: 0 }}>
             <Typography
               sx={{
-                fontFamily: fontDisplay,
-                fontWeight: 700,
-                fontSize: "1.3rem",
-                color: textPrimary,
-                letterSpacing: "-0.02em",
+                fontFamily: fontBody,
+                fontWeight: 800,
+                fontSize: { xs: "1.15rem", sm: "1.28rem" },
+                color: "#fff",
+                letterSpacing: "-0.03em",
+                lineHeight: 1.2,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
               }}
             >
               {title}
             </Typography>
             {subtitle ? (
-              <Typography sx={{ fontFamily: fontBody, fontSize: "0.85rem", color: textSecondary, mt: 0.25 }}>
+              <Typography
+                sx={{
+                  fontFamily: fontBody,
+                  fontSize: "0.82rem",
+                  color: "rgba(255,255,255,0.78)",
+                  mt: 0.3,
+                }}
+              >
                 {subtitle}
               </Typography>
             ) : null}
           </Box>
         </Stack>
       </Box>
-      <DialogContent sx={{ px: 3, pt: 2, pb: footer ? 1 : 3 }}>{children}</DialogContent>
+      <DialogContent sx={{ px: { xs: 2, sm: 2.75 }, pt: 2.25, pb: footer ? 1.25 : 2.75 }}>{children}</DialogContent>
       {footer ? (
         <Box
           sx={{
-            px: 3,
-            py: 2,
+            px: { xs: 2, sm: 2.75 },
+            py: 1.75,
             borderTop: "1px solid rgba(11,31,58,0.08)",
             bgcolor: warmCream,
             display: "flex",
             justifyContent: "flex-end",
+            alignItems: "center",
+            flexWrap: "wrap",
             gap: 1,
           }}
         >
@@ -493,13 +528,27 @@ export function DetailField({ icon, label, value, compact = false }) {
         alignItems: "flex-start",
         p: compact ? 1 : 1.75,
         borderRadius: compact ? "12px" : "14px",
-        bgcolor: warmCream,
+        bgcolor: "var(--kd-surface)",
         border: "1px solid rgba(11,31,58,0.1)",
+        boxShadow: "0 8px 18px -16px rgba(11,31,58,0.35)",
         height: compact ? "100%" : undefined,
         minHeight: 0,
       }}
     >
-      <Box sx={{ color: primaryGreen, mt: compact ? 0.1 : 0.15, "& svg": { fontSize: compact ? "1rem" : undefined } }}>
+      <Box
+        sx={{
+          width: compact ? 28 : 34,
+          height: compact ? 28 : 34,
+          borderRadius: "10px",
+          bgcolor: "rgba(11,31,58,0.08)",
+          color: primaryGreen,
+          display: "grid",
+          placeItems: "center",
+          flexShrink: 0,
+          mt: compact ? 0.05 : 0.1,
+          "& svg": { fontSize: compact ? "1rem" : "1.05rem" },
+        }}
+      >
         {icon}
       </Box>
       <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -523,7 +572,8 @@ export function DetailField({ icon, label, value, compact = false }) {
             fontSize: compact ? "0.82rem" : undefined,
             color: textPrimary,
             mt: 0.2,
-            wordBreak: "break-word",
+            overflowWrap: "break-word",
+            wordBreak: "normal",
             lineHeight: 1.35,
           }}
         >

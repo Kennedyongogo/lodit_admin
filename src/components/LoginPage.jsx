@@ -1,6 +1,5 @@
 import { useRef, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence, MotionConfig, useAnimationControls } from "framer-motion";
 import {
   Box,
   Typography,
@@ -17,13 +16,9 @@ import {
 import {
   Visibility,
   VisibilityOff,
-  MailOutline as EmailIcon,
-  LockOutlined as Lock,
-  ArrowForward,
   Close,
   ErrorOutline,
   KeyboardCapslock,
-  CheckRounded,
   WifiOff,
 } from "@mui/icons-material";
 import { savePortalSession } from "../auth/portalAuth";
@@ -40,113 +35,26 @@ const BRAND = {
   ink: "#0B1F3A",
   inkMuted: "rgba(11, 31, 58, 0.72)",
   inkSoft: "rgba(11, 31, 58, 0.55)",
-  border: "rgba(11, 31, 58, 0.1)",
+  border: "rgba(11, 31, 58, 0.12)",
   accentWash: "rgba(241, 90, 34, 0.12)",
   name: "LODIT",
   tagline: "Smarter Logistics. A Faster Kenya.",
 };
 
 const LOGO_SRC = "/lodit_logo.png";
-/** Keep in sync with index.html poster preload. */
-const HERO_VIDEO_SRC = "/videos/lodit-admin-login-city.mp4";
-const HERO_POSTER_SRC = "/videos/lodit-admin-login-city-poster.jpg";
-
-/**
- * Full-bleed login background video.
- * - Poster paints instantly (preloaded in index.html); video fades in when playing.
- * - Skipped entirely when the browser asks for data saving.
- */
-function LoginVideoBackground() {
-  const videoRef = useRef(null);
-  const [videoReady, setVideoReady] = useState(false);
-  const saveData =
-    typeof navigator !== "undefined" && Boolean(navigator.connection?.saveData);
-
-  useEffect(() => {
-    if (saveData) return undefined;
-
-    const video = videoRef.current;
-    if (!video) return undefined;
-
-    const tryPlay = () => {
-      const playPromise = video.play();
-      if (playPromise?.catch) playPromise.catch(() => {});
-    };
-    const handlePlaying = () => setVideoReady(true);
-
-    if (video.readyState >= 2) tryPlay();
-    video.addEventListener("loadeddata", tryPlay);
-    video.addEventListener("canplay", tryPlay);
-    video.addEventListener("playing", handlePlaying);
-
-    return () => {
-      video.removeEventListener("loadeddata", tryPlay);
-      video.removeEventListener("canplay", tryPlay);
-      video.removeEventListener("playing", handlePlaying);
-    };
-  }, [saveData]);
-
-  return (
-    <Box
-      sx={{
-        position: "absolute",
-        inset: 0,
-        bgcolor: BRAND.navyDeep,
-        pointerEvents: "none",
-      }}
-    >
-      <Box
-        component="img"
-        src={HERO_POSTER_SRC}
-        alt=""
-        aria-hidden
-        sx={{
-          position: "absolute",
-          inset: 0,
-          width: "100%",
-          height: "100%",
-          objectFit: "cover",
-          objectPosition: "center",
-          display: "block",
-          opacity: videoReady ? 0 : 1,
-          transition: "opacity 0.35s ease",
-        }}
-      />
-      {!saveData ? (
-        <Box
-          component="video"
-          ref={videoRef}
-          src={HERO_VIDEO_SRC}
-          poster={HERO_POSTER_SRC}
-          muted
-          loop
-          playsInline
-          autoPlay
-          preload="auto"
-          sx={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            objectPosition: "center",
-            display: "block",
-            border: 0,
-            opacity: videoReady ? 1 : 0,
-            transition: "opacity 0.35s ease",
-          }}
-        />
-      ) : null}
-    </Box>
-  );
-}
+/** Keep in sync with index.html image preload. */
+const HERO_PHOTO_SRC = "/images/admin-login-real-dump-truck.jpg";
 
 const fontBody = '"Plus Jakarta Sans", "Open Sans", system-ui, sans-serif';
+const fontDisplay = '"Libre Baskerville", Georgia, "Times New Roman", serif';
+
+const CARD_BG = "#F4F1EC";
+const FIELD_BG = "#EDEAE4";
+const FIELD_BORDER = "rgba(11, 31, 58, 0.16)";
 
 const ADMIN_PORTAL_LOGIN_BLOCKED_ROLES = ["student"];
 const LAST_EMAIL_KEY = "lodit-admin-last-email";
 const SUCCESS_PAUSE_MS = 450;
-const ICON_GUTTER = 46;
 
 /** Height-only compaction — do not compress tall phones by width */
 const SHORT = "@media (max-height: 700px)";
@@ -167,91 +75,72 @@ function readLastEmail() {
 function fieldSx() {
   return {
     "& .MuiOutlinedInput-root": {
-      borderRadius: "14px",
-      bgcolor: BRAND.white,
+      borderRadius: "8px",
+      bgcolor: FIELD_BG,
       fontFamily: fontBody,
-      fontSize: "0.98rem",
-      minHeight: { xs: 52, sm: 56 },
+      fontSize: "0.95rem",
+      minHeight: { xs: 46, sm: 48 },
       transition: "box-shadow 0.2s ease, border-color 0.2s ease",
-      "& fieldset": { borderColor: BRAND.border, borderWidth: "1.5px" },
-      "&:hover fieldset": { borderColor: "rgba(241, 90, 34, 0.45)" },
-      "&.Mui-focused": { boxShadow: `0 0 0 4px ${BRAND.accentWash}` },
-      "&.Mui-focused fieldset": { borderColor: BRAND.gold, borderWidth: "2px" },
+      "& fieldset": { borderColor: FIELD_BORDER, borderWidth: "1px" },
+      "&:hover fieldset": { borderColor: "rgba(11, 31, 58, 0.28)" },
+      "&.Mui-focused": { boxShadow: `0 0 0 3px ${BRAND.accentWash}` },
+      "&.Mui-focused fieldset": { borderColor: BRAND.gold, borderWidth: "1.5px" },
       "&.Mui-error fieldset": { borderColor: "#b42318" },
-      "&.Mui-error.Mui-focused": { boxShadow: "0 0 0 4px rgba(180, 35, 24, 0.08)" },
-      [SHORT]: { minHeight: 48, fontSize: "0.94rem" },
-      [TINY]: { minHeight: 44, fontSize: "0.9rem" },
+      "&.Mui-error.Mui-focused": { boxShadow: "0 0 0 3px rgba(180, 35, 24, 0.1)" },
+      [SHORT]: { minHeight: 44, fontSize: "0.92rem" },
+      [TINY]: { minHeight: 42, fontSize: "0.9rem" },
     },
     "& .MuiInputBase-input": {
-      py: { xs: "14px", sm: "16px" },
-      pl: `${ICON_GUTTER}px`,
+      py: { xs: "11px", sm: "12px" },
+      px: "14px",
       fontWeight: 500,
       color: BRAND.ink,
-      [SHORT]: { py: "12px" },
-      [TINY]: { py: "10px" },
+      [SHORT]: { py: "10px" },
+      [TINY]: { py: "9px" },
+      "&::placeholder": { color: BRAND.inkSoft, opacity: 1 },
       "&:-webkit-autofill": {
-        WebkitBoxShadow: `0 0 0 100px ${BRAND.white} inset`,
+        WebkitBoxShadow: `0 0 0 100px ${FIELD_BG} inset`,
         WebkitTextFillColor: BRAND.ink,
         caretColor: BRAND.ink,
         borderRadius: "inherit",
       },
     },
-    "& .MuiInputLabel-root": {
-      fontFamily: fontBody,
-      fontSize: "0.95rem",
-      color: BRAND.inkSoft,
-      fontWeight: 500,
-      "&.MuiInputLabel-outlined:not(.MuiInputLabel-shrink)": {
-        transform: {
-          xs: `translate(${ICON_GUTTER}px, 14px) scale(1)`,
-          sm: `translate(${ICON_GUTTER}px, 16px) scale(1)`,
-        },
-        [SHORT]: { transform: `translate(${ICON_GUTTER}px, 12px) scale(1)` },
-        [TINY]: { transform: `translate(${ICON_GUTTER}px, 10px) scale(1)` },
-      },
-      "&.MuiInputLabel-shrink": { transform: "translate(14px, -9px) scale(0.75)" },
-      "&.Mui-focused": { color: BRAND.gold, fontWeight: 600 },
-      "&.Mui-error": { color: "#b42318" },
-    },
     "& .MuiFormHelperText-root": {
       fontFamily: fontBody,
-      fontSize: "0.78rem",
+      fontSize: "0.76rem",
       fontWeight: 500,
-      mx: 0.5,
-      mt: 0.65,
+      mx: 0.25,
+      mt: 0.5,
       display: "flex",
       alignItems: "center",
       gap: 0.5,
-      [TINY]: { mt: 0.35, fontSize: "0.72rem" },
+      [TINY]: { mt: 0.3, fontSize: "0.72rem" },
       "&.Mui-error": { color: "#b42318" },
     },
   };
 }
 
-function IconField({ icon, error, hint, endAdornment, inputRef, ...props }) {
+function LabeledField({ label, error, hint, endAdornment, inputRef, id, ...props }) {
   return (
-    <Box sx={{ position: "relative", "&:focus-within .login-field-icon": { color: error ? "#b42318" : BRAND.gold } }}>
-      <Box
-        className="login-field-icon"
-        aria-hidden
+    <Box>
+      <Typography
+        component="label"
+        htmlFor={id}
         sx={{
-          position: "absolute",
-          left: 15,
-          top: { xs: 15, sm: 17 },
-          zIndex: 1,
-          display: "flex",
-          color: error ? "#b42318" : BRAND.inkSoft,
-          pointerEvents: "none",
-          transition: "color 0.2s",
-          "& svg": { fontSize: { xs: 20, sm: 22 } },
-          [SHORT]: { top: 13 },
-          [TINY]: { top: 11, "& svg": { fontSize: 18 } },
+          display: "block",
+          fontFamily: fontBody,
+          fontWeight: 700,
+          fontSize: "0.86rem",
+          color: BRAND.navy,
+          mb: 0.7,
+          [TINY]: { fontSize: "0.8rem", mb: 0.45 },
         }}
       >
-        {icon}
-      </Box>
+        {label}
+      </Typography>
       <TextField
         {...props}
+        id={id}
         inputRef={inputRef}
         fullWidth
         error={!!error}
@@ -274,7 +163,6 @@ function IconField({ icon, error, hint, endAdornment, inputRef, ...props }) {
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const formControls = useAnimationControls();
 
   const rfEmail = useRef();
   const rfPassword = useRef();
@@ -296,7 +184,7 @@ export default function LoginPage() {
   const [resetSentTo, setResetSentTo] = useState("");
 
   useEffect(() => {
-    const id = setTimeout(() => (rememberedEmail ? rfPassword : rfEmail).current?.focus(), 420);
+    const id = setTimeout(() => (rememberedEmail ? rfPassword : rfEmail).current?.focus(), 80);
     return () => clearTimeout(id);
   }, [rememberedEmail]);
 
@@ -338,7 +226,6 @@ export default function LoginPage() {
 
   const fail = (message) => {
     setFormError(message || "Something went wrong. Try again.");
-    formControls.start({ x: [0, -10, 9, -6, 4, 0], transition: { duration: 0.42, ease: "easeOut" } });
   };
 
   const onEmailKeyDown = (e) => {
@@ -460,56 +347,53 @@ export default function LoginPage() {
 
   const primaryBtnSx = {
     fontFamily: fontBody,
-    background: `linear-gradient(135deg, ${BRAND.gold} 0%, ${BRAND.goldMuted} 100%)`,
+    background: BRAND.gold,
     color: BRAND.white,
-    fontWeight: 800,
-    fontSize: "1rem",
+    fontWeight: 700,
+    fontSize: "0.95rem",
     letterSpacing: "0.01em",
-    borderRadius: "14px",
+    borderRadius: "8px",
     textTransform: "none",
-    boxShadow: "0 14px 32px -10px rgba(241, 90, 34, 0.5)",
-    transition: "box-shadow 0.25s ease, transform 0.2s ease",
+    boxShadow: "none",
+    transition: "background-color 0.2s ease",
     "&:hover": {
-      background: `linear-gradient(135deg, ${BRAND.goldMuted} 0%, ${BRAND.gold} 100%)`,
-      boxShadow: "0 18px 40px -10px rgba(241, 90, 34, 0.58)",
-      transform: "translateY(-1px)",
+      background: "#d94c18",
+      boxShadow: "none",
     },
     "&:focus-visible": { outline: `3px solid ${BRAND.goldMuted}`, outlineOffset: 2 },
     "&.Mui-disabled": {
-      background: `linear-gradient(135deg, ${BRAND.gold} 0%, ${BRAND.goldMuted} 100%)`,
+      background: BRAND.gold,
       color: BRAND.white,
       opacity: 0.75,
-      transform: "none",
     },
   };
 
   const successBtnSx = {
     "&.Mui-disabled": {
-      background: "linear-gradient(135deg, #16a34a 0%, #15803d 100%)",
+      background: "#15803d",
       color: "#fff",
       opacity: 1,
-      boxShadow: "0 10px 28px -8px rgba(21, 128, 61, 0.5)",
+      boxShadow: "none",
     },
   };
 
   const linkBtnSx = {
     fontFamily: fontBody,
-    fontSize: "0.82rem",
+    fontSize: "0.84rem",
     border: "none",
     background: "none",
     cursor: "pointer",
-    color: BRAND.navy,
+    color: BRAND.gold,
     fontWeight: 700,
-    px: 0.75,
-    py: 0.4,
-    borderRadius: "8px",
-    transition: "background-color 0.2s, color 0.2s",
-    "&:hover": { bgcolor: BRAND.accentWash, color: BRAND.gold },
-    "&:focus-visible": { outline: `2px solid ${BRAND.gold}`, outlineOffset: 1 },
+    px: 0,
+    py: 0.25,
+    borderRadius: "6px",
+    transition: "color 0.2s, opacity 0.2s",
+    "&:hover": { color: "#c4471a", opacity: 0.92 },
+    "&:focus-visible": { outline: `2px solid ${BRAND.gold}`, outlineOffset: 2 },
   };
 
   return (
-    <MotionConfig reducedMotion="user">
       <Box
         sx={{
           position: "relative",
@@ -518,18 +402,18 @@ export default function LoginPage() {
           width: "100%",
           overflow: "hidden",
           fontFamily: fontBody,
-          bgcolor: BRAND.navyDeep,
+          bgcolor: "#6d6758",
           display: "flex",
           alignItems: "center",
-          justifyContent: "center",
+          justifyContent: { xs: "center", md: "flex-end" },
           boxSizing: "border-box",
-          px: { xs: 2, sm: 3.5 },
+          px: { xs: 2, sm: 3.5, md: 6, lg: 8 },
           py: { xs: 2.5, sm: 3.5 },
           [SHORT]: { py: 2, px: 2 },
           [TINY]: { py: 1.5, px: 1.5 },
         }}
       >
-        {/* Full-bleed video background */}
+        {/* Full-bleed aerial dump-truck photo */}
         <Box
           aria-hidden
           sx={{
@@ -539,30 +423,29 @@ export default function LoginPage() {
             overflow: "hidden",
           }}
         >
-          <LoginVideoBackground />
           <Box
+            component="img"
+            src={HERO_PHOTO_SRC}
+            alt=""
             sx={{
               position: "absolute",
               inset: 0,
-              background: `
-                linear-gradient(125deg, rgba(6, 20, 40, 0.58) 0%, rgba(6, 20, 40, 0.3) 45%, rgba(6, 20, 40, 0.48) 100%),
-                radial-gradient(ellipse 65% 55% at 50% 45%, transparent 15%, rgba(6, 20, 40, 0.4) 100%)
-              `,
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              objectPosition: "center",
+              display: "block",
             }}
           />
         </Box>
 
-        {/* Floating login card */}
+        {/* Right-side login card */}
         <Box
-          component={motion.div}
-          initial={{ opacity: 0, y: 24, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
           sx={{
             position: "relative",
             zIndex: 2,
             width: "100%",
-            maxWidth: { xs: 400, sm: 440 },
+            maxWidth: { xs: 400, sm: 420 },
             maxHeight: "100%",
             minHeight: 0,
             flex: "0 1 auto",
@@ -570,42 +453,27 @@ export default function LoginPage() {
             display: "flex",
             flexDirection: "column",
             boxSizing: "border-box",
-            px: { xs: 2.75, sm: 3.75 },
-            pt: { xs: 3, sm: 3.75 },
+            px: { xs: 2.75, sm: 4 },
+            pt: { xs: 3.25, sm: 4 },
             pb: { xs: 3, sm: 3.75 },
-            borderRadius: { xs: "24px", sm: "28px" },
-            bgcolor: "rgba(255, 255, 255, 0.94)",
-            border: "1px solid rgba(255, 255, 255, 0.7)",
-            boxShadow: `
-              0 40px 90px -28px rgba(6, 20, 40, 0.6),
-              0 0 0 1px rgba(255,255,255,0.4) inset
-            `,
-            backdropFilter: "blur(24px) saturate(1.25)",
-            WebkitBackdropFilter: "blur(24px) saturate(1.25)",
+            borderRadius: { xs: "20px", sm: "24px" },
+            bgcolor: CARD_BG,
+            border: "1px solid rgba(255, 255, 255, 0.55)",
+            boxShadow: "0 28px 64px -24px rgba(6, 20, 40, 0.55)",
             overflow: "hidden",
-            "&::before": {
-              content: '""',
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              height: 4,
-              background: `linear-gradient(90deg, ${BRAND.navy} 0%, ${BRAND.gold} 55%, ${BRAND.goldMuted} 100%)`,
-            },
-            [SHORT]: { px: 2.5, pt: 2.5, pb: 2.5, borderRadius: "22px" },
-            [TINY]: { px: 2.25, pt: 2, pb: 2, borderRadius: "20px" },
+            [SHORT]: { px: 2.5, pt: 2.35, pb: 2.25, borderRadius: "20px" },
+            [TINY]: { px: 2.15, pt: 1.75, pb: 1.6, borderRadius: "18px" },
           }}
         >
           <Box
             sx={{
-              mb: { xs: 2.25, sm: 2.75 },
+              mb: { xs: 2.5, sm: 3 },
               flexShrink: 0,
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
-              gap: 0.75,
-              [SHORT]: { mb: 1.75, gap: 0.5 },
-              [TINY]: { mb: 1.25 },
+              [SHORT]: { mb: 2 },
+              [TINY]: { mb: 1.5 },
             }}
           >
             <Box
@@ -613,190 +481,153 @@ export default function LoginPage() {
               src={LOGO_SRC}
               alt="LODIT"
               sx={{
-                height: { xs: 52, sm: 64 },
+                height: { xs: 36, sm: 40 },
                 width: "auto",
-                maxWidth: { xs: 180, sm: 220 },
+                maxWidth: { xs: 140, sm: 156 },
                 objectFit: "contain",
                 display: "block",
-                [SHORT]: { height: 46, maxWidth: 165 },
-                [TINY]: { height: 40, maxWidth: 145 },
+                mb: { xs: 1.75, sm: 2.25 },
+              [SHORT]: { height: 32, mb: 1.4 },
+              [TINY]: { height: 26, mb: 0.75 },
               }}
             />
             <Typography
+              component="h1"
+              sx={{
+                fontFamily: fontDisplay,
+                fontWeight: 700,
+                fontSize: { xs: "1.85rem", sm: "2.05rem" },
+                letterSpacing: "-0.02em",
+                lineHeight: 1.15,
+                color: "#1A140F",
+                textAlign: "center",
+                [SHORT]: { fontSize: "1.65rem" },
+                [TINY]: { fontSize: "1.45rem" },
+              }}
+            >
+              Welcome Back
+            </Typography>
+            <Typography
               sx={{
                 fontFamily: fontBody,
-                fontSize: "0.68rem",
-                fontWeight: 600,
-                letterSpacing: "0.04em",
-                color: BRAND.inkSoft,
+                color: "rgba(26, 20, 15, 0.62)",
+                fontSize: { xs: "0.86rem", sm: "0.9rem" },
+                lineHeight: 1.45,
+                mt: 0.7,
                 textAlign: "center",
+                [SHORT]: { fontSize: "0.82rem", mt: 0.5 },
                 [TINY]: { display: "none" },
               }}
             >
-              {BRAND.tagline}
+              Sign in with your workspace credentials
             </Typography>
           </Box>
 
           <Box
+            component="form"
+            noValidate
+            onSubmit={login}
             sx={{
-              minHeight: 0,
-              width: "100%",
-              flex: "1 1 auto",
               display: "flex",
               flexDirection: "column",
-              justifyContent: "center",
+              gap: { xs: 1.65, sm: 1.85 },
+              [SHORT]: { gap: 1.4 },
+              [TINY]: { gap: 1.15 },
             }}
           >
-            <Typography
+            <LabeledField
+              id="admin-login-email"
+              inputRef={rfEmail}
+              type="email"
+              name="email"
+              label="Email"
+              placeholder="Enter Your Email"
+              autoComplete="username"
+              defaultValue={rememberedEmail}
+              error={errors.email}
+              onChange={() => clearError("email")}
+              onKeyDown={onEmailKeyDown}
+            />
+
+            <Box>
+              <LabeledField
+                id="admin-login-password"
+                inputRef={rfPassword}
+                type={showPassword ? "text" : "password"}
+                name="password"
+                label="Password"
+                placeholder="Enter Your Password"
+                autoComplete="current-password"
+                error={errors.password}
+                hint={
+                  capsOn ? (
+                    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, color: "#b45309", fontWeight: 700 }}>
+                      <KeyboardCapslock sx={{ fontSize: 16 }} />
+                      Caps Lock is on
+                    </Box>
+                  ) : null
+                }
+                onChange={() => clearError("password")}
+                onKeyDown={trackCaps}
+                onKeyUp={trackCaps}
+                onBlur={() => setCapsOn(false)}
+                endAdornment={
+                  <InputAdornment position="end">
+                    <IconButton
+                      onClick={() => setShowPassword((v) => !v)}
+                      edge="end"
+                      size="small"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      sx={{ color: BRAND.inkSoft, mr: 0.15, "&:hover": { color: BRAND.gold, bgcolor: BRAND.accentWash } }}
+                    >
+                      {showPassword ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}
+                    </IconButton>
+                  </InputAdornment>
+                }
+              />
+              <Box sx={{ display: "flex", justifyContent: "flex-start", mt: 1 }}>
+                <Typography component="button" type="button" onClick={openReset} sx={linkBtnSx}>
+                  Forgot Password?
+                </Typography>
+              </Box>
+            </Box>
+
+            <Button
+              type="submit"
+              fullWidth
+              variant="contained"
+              disabled={loading || success}
+              startIcon={loading ? <CircularProgress size={16} color="inherit" /> : null}
               sx={{
-                fontFamily: fontBody,
-                fontSize: "0.7rem",
-                fontWeight: 800,
-                letterSpacing: "0.14em",
-                textTransform: "uppercase",
-                color: BRAND.gold,
-                mb: 1,
-                textAlign: "center",
-                [TINY]: { mb: 0.5, fontSize: "0.64rem" },
+                ...primaryBtnSx,
+                ...(success ? successBtnSx : null),
+                py: { xs: 1.25, sm: 1.35 },
+                mt: 0.35,
+                minHeight: 46,
+                [SHORT]: { py: 1.15, minHeight: 44 },
+                [TINY]: { py: 1.05, minHeight: 42 },
               }}
             >
-              Admin portal
-            </Typography>
-
-            <Typography
-              component="h1"
-              sx={{
-                fontFamily: fontBody,
-                fontWeight: 800,
-                fontSize: { xs: "1.75rem", sm: "2.05rem" },
-                letterSpacing: "-0.035em",
-                lineHeight: 1.12,
-                color: BRAND.navy,
-                mb: { xs: 0.85, sm: 1 },
-                textAlign: "center",
-                [SHORT]: { fontSize: "1.55rem", mb: 0.65 },
-                [TINY]: { fontSize: "1.35rem", mb: 0.45 },
-              }}
-            >
-              Welcome back
-            </Typography>
+              {success ? "Signed in" : loading ? "Signing in…" : "Log in"}
+            </Button>
 
             <Typography
               sx={{
                 fontFamily: fontBody,
-                color: BRAND.inkMuted,
-                fontSize: { xs: "0.9rem", sm: "0.95rem" },
-                lineHeight: 1.5,
-                mb: { xs: 2.5, sm: 3 },
+                fontSize: "0.8rem",
+                color: "rgba(26, 20, 15, 0.55)",
                 textAlign: "center",
-                px: { xs: 0.5, sm: 1 },
-                [SHORT]: { fontSize: "0.85rem", mb: 2, lineHeight: 1.4 },
+                mt: 0.25,
+                [SHORT]: { fontSize: "0.76rem" },
                 [TINY]: { display: "none" },
               }}
             >
-              {rememberedEmail
-                ? "Sign in to manage logistics operations, fleets, and deliveries."
-                : "Sign in to manage operations, fleets, and your LODIT team."}
+              Need access? Ask a LODIT administrator.
             </Typography>
-
-            <Box
-              component={motion.form}
-              animate={formControls}
-              noValidate
-              onSubmit={login}
-              sx={{
-                display: "flex",
-                flexDirection: "column",
-                gap: { xs: 1.75, sm: 2 },
-                [SHORT]: { gap: 1.4 },
-                [TINY]: { gap: 1.15 },
-              }}
-            >
-              <IconField
-                inputRef={rfEmail}
-                type="email"
-                name="email"
-                label="Email address"
-                autoComplete="username"
-                defaultValue={rememberedEmail}
-                icon={<EmailIcon />}
-                error={errors.email}
-                onChange={() => clearError("email")}
-                onKeyDown={onEmailKeyDown}
-              />
-
-              <Box>
-                <IconField
-                  inputRef={rfPassword}
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  label="Password"
-                  autoComplete="current-password"
-                  icon={<Lock />}
-                  error={errors.password}
-                  hint={
-                    capsOn ? (
-                      <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, color: "#b45309", fontWeight: 700 }}>
-                        <KeyboardCapslock sx={{ fontSize: 16 }} />
-                        Caps Lock is on
-                      </Box>
-                    ) : null
-                  }
-                  onChange={() => clearError("password")}
-                  onKeyDown={trackCaps}
-                  onKeyUp={trackCaps}
-                  onBlur={() => setCapsOn(false)}
-                  endAdornment={
-                    <InputAdornment position="end">
-                      <IconButton
-                        onClick={() => setShowPassword((v) => !v)}
-                        edge="end"
-                        size="small"
-                        aria-label={showPassword ? "Hide password" : "Show password"}
-                        sx={{ color: BRAND.inkSoft, mr: 0.25, "&:hover": { color: BRAND.gold, bgcolor: BRAND.accentWash } }}
-                      >
-                        {showPassword ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}
-                      </IconButton>
-                    </InputAdornment>
-                  }
-                />
-                <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 0.85 }}>
-                  <Typography component="button" type="button" onClick={openReset} sx={linkBtnSx}>
-                    Forgot password?
-                  </Typography>
-                </Box>
-              </Box>
-
-              <Button
-                type="submit"
-                fullWidth
-                variant="contained"
-                disabled={loading || success}
-                endIcon={
-                  success ? (
-                    <CheckRounded sx={{ fontSize: 20 }} />
-                  ) : loading ? (
-                    <CircularProgress size={18} color="inherit" />
-                  ) : (
-                    <ArrowForward sx={{ fontSize: 20 }} />
-                  )
-                }
-                sx={{
-                  ...primaryBtnSx,
-                  ...(success ? successBtnSx : null),
-                  py: { xs: 1.55, sm: 1.7 },
-                  mt: 0.5,
-                  [SHORT]: { py: 1.35, mt: 0.25 },
-                  [TINY]: { py: 1.15 },
-                }}
-              >
-                {success ? "Signed in" : loading ? "Signing in…" : "Sign in"}
-              </Button>
-            </Box>
           </Box>
         </Box>
 
-        {/* Reset dialog — same UI / color setup as the login card */}
+        {/* Reset dialog — same card language as the login panel */}
         <Dialog
           open={openResetDialog}
           onClose={closeReset}
@@ -805,42 +636,25 @@ export default function LoginPage() {
           slotProps={{
             backdrop: {
               sx: {
-                bgcolor: "rgba(6, 20, 40, 0.55)",
-                backdropFilter: "blur(10px)",
-                WebkitBackdropFilter: "blur(10px)",
+                bgcolor: "rgba(6, 20, 40, 0.5)",
+                backdropFilter: "blur(8px)",
+                WebkitBackdropFilter: "blur(8px)",
               },
             },
             paper: {
-              component: motion.div,
               className: "lodit-login-reset-dialog",
-              initial: { opacity: 0, scale: 0.96, y: 18 },
-              animate: { opacity: 1, scale: 1, y: 0 },
-              transition: { duration: 0.32, ease: [0.22, 1, 0.36, 1] },
               sx: {
                 position: "relative",
-                borderRadius: { xs: "24px", sm: "28px" },
+                borderRadius: { xs: "20px", sm: "24px" },
                 overflow: "hidden",
-                /* Force light card — dark theme CSS otherwise paints MuiPaper black */
-                bgcolor: `${BRAND.white} !important`,
-                backgroundColor: `${BRAND.white} !important`,
+                bgcolor: `${CARD_BG} !important`,
+                backgroundColor: `${CARD_BG} !important`,
                 backgroundImage: "none !important",
                 color: `${BRAND.navy} !important`,
-                border: "1px solid rgba(11, 31, 58, 0.08)",
-                boxShadow: `
-                  0 40px 90px -28px rgba(6, 20, 40, 0.6),
-                  0 0 0 1px rgba(255,255,255,0.4) inset
-                `,
+                border: "1px solid rgba(255,255,255,0.55)",
+                boxShadow: "0 28px 64px -24px rgba(6, 20, 40, 0.55)",
                 m: 2,
-                maxWidth: { xs: 400, sm: 440 },
-                "&::before": {
-                  content: '""',
-                  position: "absolute",
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: 4,
-                  background: `linear-gradient(90deg, ${BRAND.navy} 0%, ${BRAND.gold} 55%, ${BRAND.goldMuted} 100%)`,
-                },
+                maxWidth: { xs: 400, sm: 420 },
               },
             },
           }}
@@ -865,8 +679,8 @@ export default function LoginPage() {
 
           <DialogContent
             sx={{
-              px: { xs: 2.75, sm: 3.75 },
-              pt: { xs: 3, sm: 3.5 },
+              px: { xs: 2.75, sm: 4 },
+              pt: { xs: 3.25, sm: 3.75 },
               pb: { xs: 3, sm: 3.5 },
             }}
           >
@@ -876,7 +690,6 @@ export default function LoginPage() {
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
-                gap: 0.75,
               }}
             >
               <Box
@@ -884,60 +697,26 @@ export default function LoginPage() {
                 src={LOGO_SRC}
                 alt="LODIT"
                 sx={{
-                  height: { xs: 48, sm: 56 },
+                  height: { xs: 34, sm: 38 },
                   width: "auto",
-                  maxWidth: { xs: 170, sm: 200 },
+                  maxWidth: { xs: 140, sm: 156 },
                   objectFit: "contain",
                   display: "block",
+                  mb: 1.75,
                 }}
               />
-              <Typography
-                sx={{
-                  fontFamily: fontBody,
-                  fontSize: "0.68rem",
-                  fontWeight: 600,
-                  letterSpacing: "0.04em",
-                  color: BRAND.inkSoft,
-                  textAlign: "center",
-                }}
-              >
-                {BRAND.tagline}
-              </Typography>
             </Box>
 
-            <AnimatePresence mode="wait" initial={false}>
               {resetSentTo ? (
-                <Box
-                  key="sent"
-                  component={motion.div}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.28 }}
-                  sx={{ textAlign: "center" }}
-                >
+                <Box sx={{ textAlign: "center" }}>
                   <Typography
                     sx={{
-                      fontFamily: fontBody,
-                      fontSize: "0.7rem",
-                      fontWeight: 800,
-                      letterSpacing: "0.14em",
-                      textTransform: "uppercase",
-                      color: BRAND.gold,
-                      mb: 1,
-                    }}
-                  >
-                    Password sent
-                  </Typography>
-
-                  <Typography
-                    sx={{
-                      fontFamily: fontBody,
-                      fontWeight: 800,
+                      fontFamily: fontDisplay,
+                      fontWeight: 700,
                       fontSize: { xs: "1.65rem", sm: "1.85rem" },
-                      letterSpacing: "-0.035em",
-                      lineHeight: 1.12,
-                      color: BRAND.navy,
+                      letterSpacing: "-0.02em",
+                      lineHeight: 1.15,
+                      color: "#1A140F",
                       mb: 1,
                     }}
                   >
@@ -948,9 +727,9 @@ export default function LoginPage() {
                     sx={{
                       fontFamily: fontBody,
                       color: BRAND.inkMuted,
-                      fontSize: "0.92rem",
+                      fontSize: "0.9rem",
                       lineHeight: 1.5,
-                      mb: 2,
+                      mb: 2.25,
                       px: 0.5,
                     }}
                   >
@@ -965,45 +744,22 @@ export default function LoginPage() {
                     fullWidth
                     variant="contained"
                     onClick={closeReset}
-                    endIcon={<ArrowForward sx={{ fontSize: 20 }} />}
-                    sx={{ ...primaryBtnSx, py: { xs: 1.55, sm: 1.7 }, mt: 0.5 }}
+                    sx={{ ...primaryBtnSx, py: { xs: 1.25, sm: 1.35 }, minHeight: 46 }}
                   >
                     Back to sign in
                   </Button>
                 </Box>
               ) : (
-                <Box
-                  key="form"
-                  component={motion.div}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.28 }}
-                >
+                <Box>
                   <Typography
                     sx={{
-                      fontFamily: fontBody,
-                      fontSize: "0.7rem",
-                      fontWeight: 800,
-                      letterSpacing: "0.14em",
-                      textTransform: "uppercase",
-                      color: BRAND.gold,
-                      mb: 1,
-                      textAlign: "center",
-                    }}
-                  >
-                    Admin portal
-                  </Typography>
-
-                  <Typography
-                    sx={{
-                      fontFamily: fontBody,
-                      fontWeight: 800,
+                      fontFamily: fontDisplay,
+                      fontWeight: 700,
                       fontSize: { xs: "1.65rem", sm: "1.85rem" },
-                      letterSpacing: "-0.035em",
-                      lineHeight: 1.12,
-                      color: BRAND.navy,
-                      mb: 1,
+                      letterSpacing: "-0.02em",
+                      lineHeight: 1.15,
+                      color: "#1A140F",
+                      mb: 0.85,
                       textAlign: "center",
                     }}
                   >
@@ -1014,9 +770,9 @@ export default function LoginPage() {
                     sx={{
                       fontFamily: fontBody,
                       color: BRAND.inkMuted,
-                      fontSize: "0.92rem",
+                      fontSize: "0.9rem",
                       lineHeight: 1.5,
-                      mb: { xs: 2.5, sm: 2.75 },
+                      mb: { xs: 2.25, sm: 2.5 },
                       textAlign: "center",
                       px: 0.5,
                     }}
@@ -1030,13 +786,14 @@ export default function LoginPage() {
                     onSubmit={reset}
                     sx={{ display: "flex", flexDirection: "column", gap: { xs: 1.75, sm: 2 } }}
                   >
-                    <IconField
+                    <LabeledField
+                      id="admin-reset-email"
                       inputRef={rsEmail}
                       type="email"
-                      label="Email address"
+                      label="Email"
+                      placeholder="Enter Your Email"
                       autoComplete="email"
                       defaultValue={resetPrefill}
-                      icon={<EmailIcon />}
                       error={resetError}
                       onChange={() => resetError && setResetError("")}
                     />
@@ -1046,19 +803,13 @@ export default function LoginPage() {
                       variant="contained"
                       fullWidth
                       disabled={resetLoading}
-                      endIcon={
-                        resetLoading ? (
-                          <CircularProgress size={18} color="inherit" />
-                        ) : (
-                          <ArrowForward sx={{ fontSize: 20 }} />
-                        )
-                      }
-                      sx={{ ...primaryBtnSx, py: { xs: 1.55, sm: 1.7 }, mt: 0.5 }}
+                      startIcon={resetLoading ? <CircularProgress size={16} color="inherit" /> : null}
+                      sx={{ ...primaryBtnSx, py: { xs: 1.25, sm: 1.35 }, minHeight: 46 }}
                     >
                       {resetLoading ? "Sending…" : "Send new password"}
                     </Button>
 
-                    <Box sx={{ display: "flex", justifyContent: "center", mt: 0.25 }}>
+                    <Box sx={{ display: "flex", justifyContent: "center", mt: 0.15 }}>
                       <Typography
                         component="button"
                         type="button"
@@ -1072,7 +823,6 @@ export default function LoginPage() {
                   </Box>
                 </Box>
               )}
-            </AnimatePresence>
           </DialogContent>
         </Dialog>
 
@@ -1102,8 +852,6 @@ export default function LoginPage() {
             {!online ? "You're offline. You can sign in once your connection is back." : formError}
           </Alert>
         </Snackbar>
-
       </Box>
-    </MotionConfig>
   );
 }

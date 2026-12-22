@@ -127,23 +127,25 @@ export const inputSx = {
     borderRadius: "12px",
     bgcolor: "var(--kd-surface)",
     fontFamily: fontBody,
+    minHeight: 48,
     transition: "all 0.22s ease",
-    "& fieldset": { borderColor: "rgba(11, 31, 58, 0.18)", borderWidth: "1.5px" },
-    "&:hover fieldset": { borderColor: "rgba(11, 31, 58, 0.4)" },
+    "& fieldset": { borderColor: "rgba(11, 31, 58, 0.16)", borderWidth: "1.5px" },
+    "&:hover fieldset": { borderColor: "rgba(11, 31, 58, 0.36)" },
     "&.Mui-focused fieldset": {
-      borderColor: primaryGreen,
-      borderWidth: "2px",
-      boxShadow: "0 0 0 3px rgba(11, 31, 58, 0.1)",
+      borderColor: accentGold,
+      borderWidth: "1.5px",
+      boxShadow: "0 0 0 3px rgba(241, 90, 34, 0.14)",
     },
   },
   "& .MuiInputLabel-root": {
     fontFamily: fontBody,
-    fontWeight: 500,
+    fontWeight: 600,
     color: textMuted,
-    "&.Mui-focused": { color: primaryGreen, fontWeight: 600 },
+    "&.Mui-focused": { color: primaryGreen, fontWeight: 700 },
   },
-  "& .MuiInputBase-input": { fontWeight: 500, color: textPrimary },
+  "& .MuiInputBase-input": { fontWeight: 600, color: textPrimary },
   "& .MuiSelect-select": { fontFamily: fontBody },
+  "& .MuiFormHelperText-root": { fontFamily: fontBody, fontWeight: 600, ml: 0.25 },
 };
 
 export const primaryBtnSx = {

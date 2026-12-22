@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import Swal from "sweetalert2";
 import {
   Alert,
@@ -7,6 +7,7 @@ import {
   Box,
   Button,
   Chip,
+  CircularProgress,
   Dialog,
   DialogContent,
   IconButton,
@@ -20,11 +21,15 @@ import {
   useTheme,
 } from "@mui/material";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
+import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
+import DeleteForeverRoundedIcon from "@mui/icons-material/DeleteForeverRounded";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import LocalShippingRoundedIcon from "@mui/icons-material/LocalShippingRounded";
+import ReplayRoundedIcon from "@mui/icons-material/ReplayRounded";
 import PlaceRoundedIcon from "@mui/icons-material/PlaceRounded";
 import ReportProblemRoundedIcon from "@mui/icons-material/ReportProblemRounded";
+import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import SensorsRoundedIcon from "@mui/icons-material/SensorsRounded";
 import TripOriginRoundedIcon from "@mui/icons-material/TripOriginRounded";
@@ -860,19 +865,360 @@ function DeliveryDetail({ detail, loading, onBack, onResolved, compact }) {
   );
 }
 
+const DIALOG_EASE = [0.22, 1, 0.36, 1];
+
+function DeletionActionDialog({
+  open,
+  user,
+  action,
+  notes,
+  onNotes,
+  busy,
+  error,
+  phase,
+  onClose,
+  onConfirm,
+}) {
+  const reduceMotion = useReducedMotion();
+  const actionRef = React.useRef(action);
+  if (action) actionRef.current = action;
+  const complete = (action || actionRef.current) === "complete";
+  const success = phase === "success";
+  const accent = complete ? "#b91c1c" : BRAND.navyDeep;
+  const wash = complete ? "rgba(185,28,28,0.1)" : "rgba(11,31,58,0.08)";
+  const headerBg = complete
+    ? "linear-gradient(160deg, #7f1d1d 0%, #b91c1c 58%, #9a3412 100%)"
+    : "linear-gradient(160deg, #071426 0%, #0B1F3A 62%, #16325A 100%)";
+  const points = complete
+    ? ["Sign-in is disabled", "The account is closed", "Tax and invoice records stay on file"]
+    : ["The deletion request is cleared", "The account stays active", "The person is notified"];
+
+  return (
+    <Dialog
+      open={open}
+      onClose={busy || success ? undefined : onClose}
+      maxWidth="xs"
+      fullWidth
+      slotProps={{
+        backdrop: {
+          sx: {
+            bgcolor: "rgba(6, 20, 40, 0.58)",
+            backdropFilter: "blur(12px)",
+            WebkitBackdropFilter: "blur(12px)",
+          },
+        },
+        paper: {
+          sx: {
+            m: 2,
+            borderRadius: "24px",
+            overflow: "hidden",
+            bgcolor: "#fff",
+            backgroundImage: "none",
+            border: "1px solid rgba(255,255,255,0.72)",
+            boxShadow: complete
+              ? "0 30px 70px -24px rgba(127, 29, 29, 0.55)"
+              : "0 30px 70px -24px rgba(6, 20, 40, 0.55)",
+            maxHeight: "calc(100% - 24px)",
+            overflow: "hidden",
+          },
+        },
+      }}
+    >
+      <DialogContent sx={{ p: 0, overflow: "hidden" }}>
+        <Box
+          component={motion.div}
+          initial={reduceMotion ? false : { opacity: 0, y: 22, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: reduceMotion ? 0 : 0.38, ease: DIALOG_EASE }}
+        >
+          <Box
+            sx={{
+              position: "relative",
+              px: 2.5,
+              pt: 2.15,
+              pb: 1.9,
+              background: headerBg,
+              color: "#fff",
+              overflow: "hidden",
+            }}
+          >
+            <Box
+              component={motion.div}
+              aria-hidden
+              animate={
+                reduceMotion
+                  ? undefined
+                  : { x: [0, 18, 0], y: [0, -10, 0], opacity: [0.28, 0.5, 0.28] }
+              }
+              transition={{ duration: 6.5, repeat: Infinity, ease: "easeInOut" }}
+              sx={{
+                position: "absolute",
+                width: 120,
+                height: 120,
+                borderRadius: "50%",
+                right: -28,
+                top: -42,
+                bgcolor: complete ? "rgba(255,255,255,0.12)" : "rgba(241,90,34,0.28)",
+                filter: "blur(2px)",
+              }}
+            />
+            <Stack alignItems="center" spacing={1.15} sx={{ position: "relative", textAlign: "center" }}>
+              <Box sx={{ position: "relative", width: 64, height: 64 }}>
+                {!reduceMotion && !success ? (
+                  <Box
+                    component={motion.div}
+                    animate={{ scale: [1, 1.28, 1], opacity: [0.45, 0, 0.45] }}
+                    transition={{ duration: 1.8, repeat: Infinity, ease: "easeOut" }}
+                    sx={{
+                      position: "absolute",
+                      inset: 0,
+                      borderRadius: "50%",
+                      border: `2px solid ${complete ? "rgba(254,202,202,0.85)" : "rgba(241,90,34,0.8)"}`,
+                    }}
+                  />
+                ) : null}
+                <Box
+                  component={motion.div}
+                  initial={reduceMotion ? false : { scale: 0.7, rotate: complete ? -8 : 8 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={{ type: "spring", stiffness: 260, damping: 16 }}
+                  sx={{
+                    width: 64,
+                    height: 64,
+                    borderRadius: "50%",
+                    display: "grid",
+                    placeItems: "center",
+                    bgcolor: "rgba(255,255,255,0.14)",
+                    border: "1px solid rgba(255,255,255,0.28)",
+                    boxShadow: "0 10px 24px rgba(0,0,0,0.18)",
+                  }}
+                >
+                  <AnimatePresence mode="wait" initial={false}>
+                    <Box
+                      key={success ? "ok" : action}
+                      component={motion.div}
+                      initial={reduceMotion ? false : { opacity: 0, scale: 0.6 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={reduceMotion ? undefined : { opacity: 0, scale: 0.6 }}
+                      transition={{ duration: 0.22 }}
+                      sx={{ display: "grid", placeItems: "center" }}
+                    >
+                      {success ? (
+                        <CheckCircleRoundedIcon sx={{ fontSize: 32, color: "#fff" }} />
+                      ) : complete ? (
+                        <DeleteForeverRoundedIcon sx={{ fontSize: 30, color: "#fff" }} />
+                      ) : (
+                        <ReplayRoundedIcon sx={{ fontSize: 30, color: "#fff" }} />
+                      )}
+                    </Box>
+                  </AnimatePresence>
+                </Box>
+              </Box>
+              <Typography sx={{ fontWeight: 800, fontSize: "1.22rem", letterSpacing: "-0.03em" }}>
+                {success
+                  ? complete
+                    ? "Account closed"
+                    : "Request declined"
+                  : complete
+                    ? "Complete this deletion?"
+                    : "Decline this request?"}
+              </Typography>
+              <Typography sx={{ fontSize: "0.84rem", color: "rgba(255,255,255,0.82)", maxWidth: 320, lineHeight: 1.45 }}>
+                {success
+                  ? complete
+                    ? `${user?.full_name || "This account"} can no longer sign in.`
+                    : `${user?.full_name || "This person"} keeps access to the account.`
+                  : complete
+                    ? "This closes the account. Tax and invoice records stay on file as required."
+                    : "The account stays open, and the person is told the request was not completed."}
+              </Typography>
+            </Stack>
+          </Box>
+
+          <Box sx={{ px: 2.25, pt: 1.6, pb: 1.8 }}>
+            <AnimatePresence mode="wait" initial={false}>
+              {success ? (
+                <Box
+                  key="success"
+                  component={motion.div}
+                  initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  sx={{ py: 1.25, textAlign: "center" }}
+                >
+                  <Typography sx={{ fontWeight: 750, color: BRAND.navyDeep }}>
+                    {complete ? "Deletion completed" : "The queue is updated"}
+                  </Typography>
+                  <Typography sx={{ mt: 0.5, fontSize: "0.82rem", color: BRAND.inkMuted }}>
+                    {complete
+                      ? "The request has left the deletion queue."
+                      : "The person can keep using LODIT as usual."}
+                  </Typography>
+                </Box>
+              ) : (
+                <Box
+                  key="confirm"
+                  component={motion.div}
+                  initial={reduceMotion ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                >
+                  <Stack
+                    direction="row"
+                    spacing={1.2}
+                    alignItems="center"
+                    sx={{
+                      p: 1.15,
+                      borderRadius: "16px",
+                      bgcolor: BRAND.canvas,
+                      border: `1px solid ${BRAND.border}`,
+                    }}
+                  >
+                    <Avatar
+                      src={profileImageSrc(user) || undefined}
+                      sx={{ width: 44, height: 44, bgcolor: BRAND.navyDeep, fontWeight: 800 }}
+                    >
+                      {getInitials(user?.full_name)}
+                    </Avatar>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography sx={{ fontWeight: 800, color: BRAND.navyDeep }} noWrap>
+                        {user?.full_name || "User"}
+                      </Typography>
+                      <Typography sx={{ fontSize: "0.76rem", color: BRAND.inkMuted }} noWrap>
+                        {user?.role || "user"} · {user?.email || user?.phone || "—"}
+                      </Typography>
+                    </Box>
+                  </Stack>
+
+                  <Stack spacing={0.7} sx={{ mt: 1.4 }}>
+                    {points.map((point, index) => (
+                      <Stack
+                        key={point}
+                        component={motion.div}
+                        initial={reduceMotion ? false : { opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: reduceMotion ? 0 : 0.08 + index * 0.07, duration: 0.28 }}
+                        direction="row"
+                        spacing={1}
+                        alignItems="center"
+                      >
+                        <Box
+                          sx={{
+                            width: 22,
+                            height: 22,
+                            borderRadius: "50%",
+                            display: "grid",
+                            placeItems: "center",
+                            bgcolor: wash,
+                            color: accent,
+                            flexShrink: 0,
+                          }}
+                        >
+                          {complete ? (
+                            <WarningAmberRoundedIcon sx={{ fontSize: 14 }} />
+                          ) : (
+                            <CheckCircleRoundedIcon sx={{ fontSize: 14 }} />
+                          )}
+                        </Box>
+                        <Typography sx={{ fontSize: "0.8rem", color: BRAND.navyDeep, fontWeight: 650 }}>
+                          {point}
+                        </Typography>
+                      </Stack>
+                    ))}
+                  </Stack>
+
+                  <TextField
+                    fullWidth
+                    multiline
+                    minRows={2}
+                    maxRows={3}
+                    value={notes}
+                    onChange={(e) => onNotes(e.target.value)}
+                    disabled={busy}
+                    placeholder="Optional note for this person"
+                    sx={{
+                      mt: 1.5,
+                      "& .MuiOutlinedInput-root": {
+                        borderRadius: "14px",
+                        bgcolor: "#fff",
+                        fontSize: "0.86rem",
+                      },
+                    }}
+                  />
+
+                  {error ? (
+                    <Alert severity="error" sx={{ mt: 1.25, borderRadius: "12px" }}>
+                      {error}
+                    </Alert>
+                  ) : null}
+
+                  <Stack direction={{ xs: "column-reverse", sm: "row" }} spacing={1} sx={{ mt: 1.75 }}>
+                    <Button
+                      fullWidth
+                      variant="outlined"
+                      disabled={busy}
+                      onClick={onClose}
+                      sx={{
+                        textTransform: "none",
+                        fontWeight: 750,
+                        borderRadius: "12px",
+                        py: 1,
+                        color: BRAND.navyDeep,
+                        borderColor: "rgba(11,31,58,0.18)",
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      fullWidth
+                      variant="contained"
+                      disabled={busy}
+                      onClick={onConfirm}
+                      startIcon={
+                        busy ? <CircularProgress size={16} color="inherit" /> : complete ? (
+                          <DeleteForeverRoundedIcon />
+                        ) : (
+                          <ReplayRoundedIcon />
+                        )
+                      }
+                      sx={{
+                        textTransform: "none",
+                        fontWeight: 800,
+                        borderRadius: "12px",
+                        py: 1,
+                        bgcolor: accent,
+                        boxShadow: "none",
+                        "&:hover": { bgcolor: complete ? "#991b1b" : BRAND.navy, boxShadow: "none" },
+                      }}
+                    >
+                      {busy ? "Working…" : complete ? "Complete deletion" : "Decline request"}
+                    </Button>
+                  </Stack>
+                </Box>
+              )}
+            </AnimatePresence>
+          </Box>
+        </Box>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function DeletionQueue({ onCounts }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
+  const [dialog, setDialog] = useState(null);
+  const [notes, setNotes] = useState("");
+  const [dialogError, setDialogError] = useState("");
+  const [dialogPhase, setDialogPhase] = useState("confirm");
   const onCountsRef = React.useRef(onCounts);
 
   useEffect(() => {
     onCountsRef.current = onCounts;
   }, [onCounts]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async ({ soft = false } = {}) => {
+    if (!soft) setLoading(true);
     setError("");
     try {
       const data = await opsFetch("/ops/deletion-requests?no_cache=true");
@@ -882,7 +1228,7 @@ function DeletionQueue({ onCounts }) {
     } catch (err) {
       setError(err.message);
     } finally {
-      setLoading(false);
+      if (!soft) setLoading(false);
     }
   }, []);
 
@@ -890,44 +1236,42 @@ function DeletionQueue({ onCounts }) {
     load();
   }, [load]);
 
-  const act = async (user, action) => {
-    const result = await Swal.fire({
-      icon: action === "complete" ? "warning" : "question",
-      title: action === "complete" ? "Complete deletion?" : "Decline request?",
-      text:
-        action === "complete"
-          ? `Close ${user.full_name || "this account"} permanently. Tax/invoice records are retained as required.`
-          : `Clear the deletion request for ${user.full_name || "this user"}.`,
-      input: "text",
-      inputPlaceholder: "Optional notes",
-      showCancelButton: true,
-      confirmButtonText: action === "complete" ? "Complete deletion" : "Decline",
-      confirmButtonColor: action === "complete" ? "#c62828" : BRAND.navyDeep,
-      cancelButtonColor: BRAND.soft,
-    });
-    if (!result.isConfirmed) return;
+  const closeDialog = () => {
+    if (busyId || dialogPhase === "success") return;
+    setDialog(null);
+    setNotes("");
+    setDialogError("");
+    setDialogPhase("confirm");
+  };
 
+  const openAct = (user, action) => {
+    setDialog({ user, action });
+    setNotes("");
+    setDialogError("");
+    setDialogPhase("confirm");
+  };
+
+  const confirmAct = async () => {
+    if (!dialog?.user?.id || !dialog.action) return;
+    const { user, action } = dialog;
     setBusyId(user.id);
+    setDialogError("");
     try {
       await opsFetch(`/ops/deletion-requests/${user.id}`, {
         method: "PATCH",
-        body: { action, notes: result.value || "" },
+        body: { action, notes: notes.trim() },
       });
-      await load();
-      Swal.fire({
-        icon: "success",
-        title: action === "complete" ? "Account closed" : "Request declined",
-        timer: 1500,
-        showConfirmButton: false,
-      });
+      setDialogPhase("success");
+      await load({ soft: true });
+      window.setTimeout(() => {
+        setDialog(null);
+        setNotes("");
+        setDialogError("");
+        setDialogPhase("confirm");
+        setBusyId("");
+      }, 1500);
     } catch (err) {
-      Swal.fire({
-        icon: "error",
-        title: "Action failed",
-        text: err.message,
-        confirmButtonColor: BRAND.navyDeep,
-      });
-    } finally {
+      setDialogError(err.message);
       setBusyId("");
     }
   };
@@ -938,6 +1282,18 @@ function DeletionQueue({ onCounts }) {
 
   return (
     <Stack spacing={1.5}>
+      <DeletionActionDialog
+        open={Boolean(dialog)}
+        user={dialog?.user}
+        action={dialog?.action}
+        notes={notes}
+        onNotes={setNotes}
+        busy={Boolean(busyId)}
+        error={dialogError}
+        phase={dialogPhase}
+        onClose={closeDialog}
+        onConfirm={confirmAct}
+      />
       {error ? (
         <Alert severity="error" sx={{ borderRadius: 2 }}>
           {error}
@@ -1001,7 +1357,7 @@ function DeletionQueue({ onCounts }) {
                 <Button
                   variant="outlined"
                   disabled={busyId === user.id}
-                  onClick={() => act(user, "decline")}
+                  onClick={() => openAct(user, "decline")}
                   sx={{ textTransform: "none", fontWeight: 750, borderRadius: 2 }}
                 >
                   Decline
@@ -1010,7 +1366,7 @@ function DeletionQueue({ onCounts }) {
                   color="error"
                   variant="contained"
                   disabled={busyId === user.id || user.open_dispute_count > 0}
-                  onClick={() => act(user, "complete")}
+                  onClick={() => openAct(user, "complete")}
                   sx={{ textTransform: "none", fontWeight: 750, borderRadius: 2 }}
                 >
                   {busyId === user.id ? "Working…" : "Complete deletion"}

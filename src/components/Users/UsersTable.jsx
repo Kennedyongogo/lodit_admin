@@ -32,14 +32,13 @@ import {
   Lock as CloseAccountIcon,
   Lock as LockIcon,
   CheckCircle as ActivateIcon,
-  Groups as GroupsIcon,
   Verified as VerifiedIcon,
   PersonAdd as PersonAddIcon,
   Delete as DeleteIcon,
-  Tag as TagIcon,
+  Edit as EditIcon,
+  AccessTime as TimeIcon,
   Badge as BadgeIcon,
-  FormatListNumbered as NumberIcon,
-  MoreHoriz as ActionsIcon,
+  OpenInNew as OpenFileIcon,
 } from "@mui/icons-material";
 import Swal from "sweetalert2";
 import {
@@ -47,6 +46,7 @@ import {
   authJsonHeaders,
   getPortalToken,
   getPortalUser,
+  updatePortalUser,
   profileImageSrc,
   primaryGreen,
   primaryDark,
@@ -60,18 +60,18 @@ import {
   usersListShellSx,
   accentGold,
   navy,
+  fontBody,
+  editRoleActionLabel,
 } from "./usersShared";
 import {
-  UsersHero,
   RoleTabs,
   PremiumDialog,
   DetailField,
   UserAvatar,
   RoleBadge,
-  HeroActionButton,
 } from "./usersUi";
 
-const emptyAdminForm = () => ({
+const emptyUserForm = () => ({
   full_name: "",
   email: "",
   phone: "",
@@ -80,9 +80,9 @@ const emptyAdminForm = () => ({
 
 const STATUS_STYLES = {
   active: {
-    bgcolor: "rgba(11,31,58,0.1)",
-    color: primaryDark,
-    border: "rgba(11,31,58,0.2)",
+    bgcolor: "rgba(21,128,61,0.12)",
+    color: "#15803d",
+    border: "rgba(21,128,61,0.22)",
   },
   pending_verification: {
     bgcolor: "rgba(241,90,34,0.15)",
@@ -101,6 +101,15 @@ const STATUS_STYLES = {
   },
 };
 
+const actionIconSx = {
+  width: 34,
+  height: 34,
+  borderRadius: "10px",
+  border: "1px solid rgba(11,31,58,0.1)",
+  bgcolor: "var(--kd-surface)",
+  "&:hover": { bgcolor: warmCream, borderColor: "rgba(241,90,34,0.35)" },
+};
+
 function accountStatusOf(user) {
   const raw = String(user?.account_status || "").trim();
   if (raw && STATUS_STYLES[raw]) return raw;
@@ -112,6 +121,23 @@ function formatAccountStatus(status) {
   return String(status || "—")
     .replace(/_/g, " ")
     .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function formatWhen(value) {
+  if (!value) return "Never";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleString();
+}
+
+function passwordScore(password) {
+  const value = String(password || "");
+  let score = 0;
+  if (value.length >= 6) score += 1;
+  if (value.length >= 10) score += 1;
+  if (/[A-Z]/.test(value) && /[a-z]/.test(value)) score += 1;
+  if (/\d/.test(value) || /[^A-Za-z0-9]/.test(value)) score += 1;
+  return score;
 }
 
 function StatusChip({ status }) {
@@ -132,15 +158,156 @@ function StatusChip({ status }) {
   );
 }
 
+function PasswordMeter({ password }) {
+  const score = passwordScore(password);
+  const labels = ["Too short", "Fair", "Good", "Strong"];
+  const colors = ["#9B2C1A", "#F15A22", "#1d4ed8", "#15803d"];
+  if (!password) return null;
+  return (
+    <Box>
+      <Stack direction="row" spacing={0.6} sx={{ mb: 0.6 }}>
+        {[0, 1, 2, 3].map((idx) => (
+          <Box
+            key={idx}
+            sx={{
+              flex: 1,
+              height: 6,
+              borderRadius: 99,
+              bgcolor: idx < score ? colors[Math.max(score - 1, 0)] : "rgba(11,31,58,0.08)",
+            }}
+          />
+        ))}
+      </Stack>
+      <Typography sx={{ fontFamily: fontBody, fontSize: "0.72rem", fontWeight: 700, color: textSecondary }}>
+        Password strength: {labels[Math.max(score - 1, 0)]}
+      </Typography>
+    </Box>
+  );
+}
+
+function UserFormFields({
+  form,
+  onChange,
+  showPassword,
+  onTogglePassword,
+  passwordRequired,
+  passwordHint,
+  autoCompletePrefix = "lodit-user",
+}) {
+  return (
+    <Box
+      component="form"
+      autoComplete="off"
+      onSubmit={(e) => e.preventDefault()}
+      sx={{
+        display: "grid",
+        gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+        gap: 1.35,
+      }}
+    >
+      <TextField
+        label="Full name"
+        fullWidth
+        required
+        autoComplete="off"
+        name={`${autoCompletePrefix}-name`}
+        value={form.full_name}
+        onChange={(e) => onChange("full_name", e.target.value)}
+        InputProps={{
+          startAdornment: (
+            <InputAdornment position="start">
+              <PersonIcon sx={{ color: primaryGreen, fontSize: 20 }} />
+            </InputAdornment>
+          ),
+        }}
+        sx={inputSx}
+      />
+      <TextField
+        label="Email address"
+        type="email"
+        fullWidth
+        required
+        autoComplete="off"
+        name={`${autoCompletePrefix}-email`}
+        value={form.email}
+        onChange={(e) => onChange("email", e.target.value)}
+        InputProps={{
+          startAdornment: (
+            <InputAdornment position="start">
+              <EmailIcon sx={{ color: primaryGreen, fontSize: 20 }} />
+            </InputAdornment>
+          ),
+        }}
+        sx={inputSx}
+      />
+      <TextField
+        label="Phone"
+        fullWidth
+        autoComplete="off"
+        name={`${autoCompletePrefix}-phone`}
+        value={form.phone}
+        onChange={(e) => onChange("phone", e.target.value)}
+        helperText="Optional"
+        sx={{ ...inputSx, gridColumn: passwordRequired ? undefined : { sm: "1 / -1" } }}
+        InputProps={{
+          startAdornment: (
+            <InputAdornment position="start">
+              <PhoneIcon sx={{ color: primaryGreen, fontSize: 20 }} />
+            </InputAdornment>
+          ),
+        }}
+      />
+      {passwordRequired ? (
+        <TextField
+          label="Password"
+          type={showPassword ? "text" : "password"}
+          fullWidth
+          required
+          autoComplete="new-password"
+          name={`${autoCompletePrefix}-password`}
+          value={form.password}
+          onChange={(e) => onChange("password", e.target.value)}
+          helperText={passwordHint || "At least 6 characters"}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <LockIcon sx={{ color: primaryGreen, fontSize: 20 }} />
+              </InputAdornment>
+            ),
+            endAdornment: (
+              <InputAdornment position="end">
+                <IconButton
+                  edge="end"
+                  onClick={onTogglePassword}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  size="small"
+                >
+                  {showPassword ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}
+                </IconButton>
+              </InputAdornment>
+            ),
+          }}
+          sx={inputSx}
+        />
+      ) : null}
+      {passwordRequired && form.password ? (
+        <Box sx={{ gridColumn: { sm: "1 / -1" } }}>
+          <PasswordMeter password={form.password} />
+        </Box>
+      ) : null}
+    </Box>
+  );
+}
+
 function UsersTableSkeletonRows({ count = 8 }) {
   return Array.from({ length: count }, (_, idx) => (
-    <TableRow key={`skeleton-${idx}`} sx={{ "& td": { borderColor: "rgba(11,31,58,0.06)", py: 1 } }}>
+    <TableRow key={`skeleton-${idx}`} sx={{ "& td": { borderColor: "rgba(11,31,58,0.06)", py: 1.15 } }}>
       <TableCell>
         <Skeleton variant="text" width={18} height={18} sx={{ mx: "auto" }} />
       </TableCell>
       <TableCell>
         <Stack direction="row" spacing={1.25} alignItems="center">
-          <Skeleton variant="circular" width={36} height={36} />
+          <Skeleton variant="circular" width={40} height={40} />
           <Box sx={{ minWidth: 0, flex: 1 }}>
             <Skeleton variant="text" width="48%" height={16} />
             <Skeleton variant="text" width="64%" height={14} />
@@ -155,9 +322,9 @@ function UsersTableSkeletonRows({ count = 8 }) {
       </TableCell>
       <TableCell align="right">
         <Stack direction="row" spacing={0.75} justifyContent="flex-end">
-          <Skeleton variant="circular" width={28} height={28} />
-          <Skeleton variant="circular" width={28} height={28} />
-          <Skeleton variant="circular" width={28} height={28} />
+          <Skeleton variant="rounded" width={34} height={34} sx={{ borderRadius: "10px" }} />
+          <Skeleton variant="rounded" width={34} height={34} sx={{ borderRadius: "10px" }} />
+          <Skeleton variant="rounded" width={34} height={34} sx={{ borderRadius: "10px" }} />
         </Stack>
       </TableCell>
     </TableRow>
@@ -172,7 +339,7 @@ function UsersCardSkeletonList({ count = 6 }) {
           key={`card-skeleton-${idx}`}
           sx={{
             p: 1.5,
-            borderRadius: "16px",
+            borderRadius: "18px",
             border: "1px solid rgba(11,31,58,0.1)",
             bgcolor: "var(--kd-surface)",
           }}
@@ -183,66 +350,12 @@ function UsersCardSkeletonList({ count = 6 }) {
               <Skeleton variant="text" width="55%" height={18} />
               <Skeleton variant="text" width="75%" height={14} />
             </Box>
-            <Skeleton variant="rounded" width={28} height={22} />
+            <Skeleton variant="rounded" width={64} height={22} />
           </Stack>
-          <Stack spacing={1} sx={{ mt: 1.5 }}>
-            <Skeleton variant="rounded" height={42} sx={{ borderRadius: "12px" }} />
-            <Skeleton variant="rounded" height={42} sx={{ borderRadius: "12px" }} />
-            <Skeleton variant="rounded" height={42} sx={{ borderRadius: "12px" }} />
-          </Stack>
+          <Skeleton variant="rounded" height={40} sx={{ borderRadius: "12px", mt: 1.35 }} />
         </Box>
       ))}
     </Stack>
-  );
-}
-
-function CardField({ icon, label, children }) {
-  return (
-    <Box
-      sx={{
-        display: "flex",
-        gap: 1.1,
-        alignItems: "flex-start",
-        p: 1.15,
-        borderRadius: "12px",
-        bgcolor: warmCream,
-        border: "1px solid rgba(11,31,58,0.1)",
-        minWidth: 0,
-      }}
-    >
-      <Box
-        sx={{
-          width: 30,
-          height: 30,
-          borderRadius: "9px",
-          bgcolor: "rgba(11,31,58,0.08)",
-          color: primaryGreen,
-          display: "grid",
-          placeItems: "center",
-          flexShrink: 0,
-          mt: 0.1,
-          "& svg": { fontSize: "1rem" },
-        }}
-      >
-        {icon}
-      </Box>
-      <Box sx={{ minWidth: 0, flex: 1 }}>
-        <Typography
-          sx={{
-            fontSize: "0.62rem",
-            fontWeight: 700,
-            color: textMuted,
-            textTransform: "uppercase",
-            letterSpacing: "0.08em",
-            lineHeight: 1.2,
-            mb: 0.35,
-          }}
-        >
-          {label}
-        </Typography>
-        <Box sx={{ minWidth: 0 }}>{children}</Box>
-      </Box>
-    </Box>
   );
 }
 
@@ -252,17 +365,29 @@ function UserMobileCard({ row, index, actions }) {
     <Box
       sx={{
         p: 1.5,
-        borderRadius: "16px",
-        border: "1px solid rgba(11,31,58,0.12)",
+        borderRadius: "18px",
+        border: "1px solid rgba(11,31,58,0.1)",
         bgcolor: "var(--kd-surface)",
-        boxShadow: "0 8px 22px -14px rgba(20,26,58,0.2)",
+        boxShadow: "0 12px 24px -18px rgba(11,31,58,0.35)",
+        position: "relative",
+        overflow: "hidden",
+        "&::before": {
+          content: '""',
+          position: "absolute",
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: 3,
+          bgcolor: accentGold,
+        },
       }}
     >
-      <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 1.35 }}>
+      <Stack direction="row" spacing={1.25} alignItems="center">
         <UserAvatar name={row.full_name} role={row.role} src={row} size={48} />
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography
             sx={{
+              fontFamily: fontBody,
               fontWeight: 800,
               color: textPrimary,
               fontSize: "0.98rem",
@@ -276,6 +401,7 @@ function UserMobileCard({ row, index, actions }) {
           </Typography>
           <Typography
             sx={{
+              fontFamily: fontBody,
               fontSize: "0.76rem",
               color: textSecondary,
               mt: 0.2,
@@ -286,67 +412,29 @@ function UserMobileCard({ row, index, actions }) {
           >
             {row.email}
           </Typography>
+          <Typography sx={{ fontFamily: fontBody, fontSize: "0.72rem", color: textMuted, mt: 0.15 }}>
+            {row.phone || "No phone"} · #{index}
+          </Typography>
         </Box>
       </Stack>
 
-      <Stack spacing={1}>
-        <CardField icon={<NumberIcon fontSize="small" />} label="#">
-          <Typography sx={{ fontWeight: 700, fontSize: "0.88rem", color: textPrimary }}>
-            {index}
-          </Typography>
-        </CardField>
-        <CardField icon={<PersonIcon fontSize="small" />} label="User">
-          <Typography sx={{ fontWeight: 700, fontSize: "0.88rem", color: textPrimary, lineHeight: 1.3 }}>
-            {row.full_name || "—"}
-          </Typography>
-          <Stack direction="row" spacing={0.6} alignItems="center" sx={{ mt: 0.35, minWidth: 0 }}>
-            <EmailIcon sx={{ fontSize: 14, color: textMuted, flexShrink: 0 }} />
-            <Typography
-              sx={{
-                fontSize: "0.76rem",
-                color: textSecondary,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
+      <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 1.2 }}>
+        <RoleBadge role={row.role} />
+        <StatusChip status={status} />
+      </Stack>
+
+      <Stack direction="row" spacing={0.6} flexWrap="wrap" useFlexGap sx={{ mt: 1.2 }}>
+        {actions.map((action) => (
+          <Tooltip key={action.title} title={action.title}>
+            <IconButton
+              size="small"
+              onClick={action.onClick}
+              sx={{ ...actionIconSx, color: action.color }}
             >
-              {row.email}
-            </Typography>
-          </Stack>
-          {row.phone ? (
-            <Stack direction="row" spacing={0.6} alignItems="center" sx={{ mt: 0.25, minWidth: 0 }}>
-              <PhoneIcon sx={{ fontSize: 14, color: textMuted, flexShrink: 0 }} />
-              <Typography sx={{ fontSize: "0.76rem", color: textSecondary }}>{row.phone}</Typography>
-            </Stack>
-          ) : null}
-        </CardField>
-        <CardField icon={<TagIcon fontSize="small" />} label="Role">
-          <RoleBadge role={row.role} />
-        </CardField>
-        <CardField icon={<BadgeIcon fontSize="small" />} label="Account status">
-          <StatusChip status={status} />
-        </CardField>
-        <CardField icon={<ActionsIcon fontSize="small" />} label="Actions">
-          <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap sx={{ pt: 0.15 }}>
-            {actions.map((action) => (
-              <Tooltip key={action.title} title={action.title}>
-                <IconButton
-                  size="small"
-                  onClick={action.onClick}
-                  sx={{
-                    color: action.color,
-                    bgcolor: "rgba(11,31,58,0.05)",
-                    border: "1px solid rgba(11,31,58,0.1)",
-                    borderRadius: "10px",
-                    "&:hover": { bgcolor: warmCream },
-                  }}
-                >
-                  {action.icon}
-                </IconButton>
-              </Tooltip>
-            ))}
-          </Stack>
-        </CardField>
+              {action.icon}
+            </IconButton>
+          </Tooltip>
+        ))}
       </Stack>
     </Box>
   );
@@ -390,9 +478,12 @@ export default function UsersTable() {
   const [totalUsers, setTotalUsers] = useState(0);
   const [openView, setOpenView] = useState(false);
   const [openCreate, setOpenCreate] = useState(false);
-  const [createForm, setCreateForm] = useState(emptyAdminForm());
+  const [openEdit, setOpenEdit] = useState(false);
+  const [createForm, setCreateForm] = useState(emptyUserForm());
+  const [editForm, setEditForm] = useState(emptyUserForm());
   const [showPassword, setShowPassword] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [actionBusy, setActionBusy] = useState(false);
 
@@ -419,6 +510,7 @@ export default function UsersTable() {
       page: String(page + 1),
       limit: String(rowsPerPage),
       role,
+      no_cache: "true",
     });
 
     try {
@@ -489,15 +581,29 @@ export default function UsersTable() {
   const closeDialogs = () => {
     setOpenView(false);
     setOpenCreate(false);
+    setOpenEdit(false);
     setSelectedUser(null);
-    setCreateForm(emptyAdminForm());
+    setCreateForm(emptyUserForm());
+    setEditForm(emptyUserForm());
     setShowPassword(false);
   };
 
   const openCreateAdmin = () => {
-    setCreateForm(emptyAdminForm());
+    setCreateForm(emptyUserForm());
     setShowPassword(false);
     setOpenCreate(true);
+  };
+
+  const openEditUser = (user) => {
+    setSelectedUser(user);
+    setEditForm({
+      full_name: user.full_name || "",
+      email: user.email || "",
+      phone: user.phone || "",
+      password: "",
+    });
+    setOpenView(false);
+    setOpenEdit(true);
   };
 
   const handleCreateAdmin = async () => {
@@ -555,7 +661,7 @@ export default function UsersTable() {
       }
 
       setOpenCreate(false);
-      setCreateForm(emptyAdminForm());
+      setCreateForm(emptyUserForm());
       await fetchUsers();
       Swal.fire({
         icon: "success",
@@ -579,13 +685,95 @@ export default function UsersTable() {
     }
   };
 
-  const handleViewOpen = (user) => {
-    if (user.role === "driver") {
-      navigate(`/users/drivers/${user.id}`);
+  const handleSaveEdit = async () => {
+    const token = getPortalToken();
+    if (!token || !selectedUser) {
+      Swal.fire({
+        icon: "error",
+        title: "Not signed in",
+        text: "Please sign in again.",
+        confirmButtonColor: primaryGreen,
+      });
       return;
     }
+
+    const full_name = editForm.full_name.trim();
+    const email = editForm.email.trim().toLowerCase();
+    const phone = editForm.phone.trim();
+
+    if (!full_name || !email) {
+      Swal.fire({
+        icon: "warning",
+        title: "Missing fields",
+        text: "Full name and email are required.",
+        confirmButtonColor: primaryGreen,
+      });
+      return;
+    }
+
+    setSavingEdit(true);
+    try {
+      const res = await fetch(`/api/users/${selectedUser.id}`, {
+        method: "PUT",
+        headers: authJsonHeaders(token),
+        body: JSON.stringify({
+          full_name,
+          email,
+          phone: phone || "",
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "Could not update user");
+      }
+
+      if (actor?.id && selectedUser.id === actor.id && data.data) {
+        updatePortalUser({ ...actor, ...data.data });
+      }
+
+      setOpenEdit(false);
+      setSelectedUser(null);
+      setEditForm(emptyUserForm());
+      await fetchUsers();
+      Swal.fire({
+        icon: "success",
+        title: "Account updated",
+        text: data.data?.full_name
+          ? `${data.data.full_name} was saved.`
+          : "The account details were saved.",
+        confirmButtonColor: primaryGreen,
+        timer: 1600,
+        showConfirmButton: false,
+      });
+    } catch (e) {
+      Swal.fire({
+        icon: "error",
+        title: "Update failed",
+        text: e.message,
+        confirmButtonColor: primaryGreen,
+      });
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleViewOpen = async (user) => {
     setSelectedUser(user);
     setOpenView(true);
+    const token = getPortalToken();
+    if (!token) return;
+    try {
+      const res = await fetch(`/api/users/${user.id}`, {
+        method: "GET",
+        headers: authJsonHeaders(token),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success && data.data) {
+        setSelectedUser((prev) => (prev?.id === user.id ? { ...prev, ...data.data } : prev));
+      }
+    } catch {
+      /* keep the list row if the detail request fails */
+    }
   };
 
   const patchAccountStatus = async (user, accountStatus, reason) => {
@@ -697,6 +885,7 @@ export default function UsersTable() {
       }
       if (selectedUser?.id === user.id) {
         setOpenView(false);
+        setOpenEdit(false);
         setSelectedUser(null);
       }
       await fetchUsers();
@@ -764,6 +953,12 @@ export default function UsersTable() {
         onClick: () => handleViewOpen(row),
         color: textSecondary,
       },
+      {
+        title: "Edit",
+        icon: <EditIcon fontSize="small" />,
+        onClick: () => openEditUser(row),
+        color: primaryGreen,
+      },
     ];
 
     if (isAdminTab && row.id !== actor?.id) {
@@ -820,141 +1015,223 @@ export default function UsersTable() {
   const viewFooter = (() => {
     if (!selectedUser) return null;
 
-    if (isAdminTab) {
-      const canDelete = selectedUser.id !== actor?.id;
-      if (!canDelete) return null;
-      return (
+    const editButton = (
+      <Button
+        startIcon={<EditIcon />}
+        onClick={() => openEditUser(selectedUser)}
+        sx={{
+          textTransform: "none",
+          fontWeight: 700,
+          borderRadius: "12px",
+          minHeight: 44,
+          px: 2,
+          color: primaryGreen,
+          border: "1px solid rgba(11,31,58,0.16)",
+          bgcolor: "var(--kd-surface)",
+          "&:hover": { bgcolor: "rgba(11,31,58,0.05)", borderColor: primaryGreen },
+        }}
+      >
+        Edit
+      </Button>
+    );
+
+    const driverFileButton =
+      selectedUser.role === "driver" ? (
         <Button
-          disabled={actionBusy}
-          startIcon={actionBusy ? <CircularProgress size={14} color="inherit" /> : <DeleteIcon />}
-          onClick={() => handleDeleteAdmin(selectedUser)}
+          startIcon={<OpenFileIcon />}
+          onClick={() => navigate(`/users/drivers/${selectedUser.id}`)}
           sx={{
             textTransform: "none",
             fontWeight: 700,
             borderRadius: "12px",
             minHeight: 44,
-            px: 2.25,
-            bgcolor: "rgba(155,44,26,0.08)",
-            color: "#9B2C1A",
-            border: "1px solid rgba(155,44,26,0.28)",
-            "&:hover": {
-              bgcolor: "rgba(155,44,26,0.14)",
-              borderColor: "#9B2C1A",
-            },
+            px: 2,
+            color: navy,
+            border: "1px solid rgba(241,90,34,0.4)",
+            bgcolor: "rgba(241,90,34,0.12)",
+            "&:hover": { bgcolor: "rgba(241,90,34,0.2)" },
           }}
         >
-          Delete admin
+          Driver file
         </Button>
+      ) : null;
+
+    if (isAdminTab || selectedUser.role === "admin") {
+      const canDelete = selectedUser.id !== actor?.id;
+      return (
+        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap justifyContent="flex-end" sx={{ width: "100%" }}>
+          {editButton}
+          {canDelete ? (
+            <Button
+              disabled={actionBusy}
+              startIcon={actionBusy ? <CircularProgress size={14} color="inherit" /> : <DeleteIcon />}
+              onClick={() => handleDeleteAdmin(selectedUser)}
+              sx={{
+                textTransform: "none",
+                fontWeight: 700,
+                borderRadius: "12px",
+                minHeight: 44,
+                px: 2.25,
+                bgcolor: "rgba(155,44,26,0.08)",
+                color: "#9B2C1A",
+                border: "1px solid rgba(155,44,26,0.28)",
+                "&:hover": {
+                  bgcolor: "rgba(155,44,26,0.14)",
+                  borderColor: "#9B2C1A",
+                },
+              }}
+            >
+              Delete admin
+            </Button>
+          ) : null}
+        </Stack>
       );
     }
 
-    if (!moderationEnabled) return null;
+    if (!moderationEnabled && selectedUser.role !== "driver" && selectedUser.role !== "customer") {
+      return (
+        <Stack direction="row" spacing={1} justifyContent="flex-end" sx={{ width: "100%" }}>
+          {editButton}
+        </Stack>
+      );
+    }
 
     const status = accountStatusOf(selectedUser);
 
     if (status === "suspended" || status === "closed") {
       return (
-        <Button
-          variant="contained"
-          disabled={actionBusy}
-          startIcon={actionBusy ? <CircularProgress size={14} color="inherit" /> : <ActivateIcon />}
-          onClick={() => handleReactivate(selectedUser)}
-          sx={{ ...primaryBtnSx, minHeight: 44, width: { xs: "100%", sm: "auto" } }}
-        >
-          Reactivate
-        </Button>
+        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap justifyContent="flex-end" sx={{ width: "100%" }}>
+          {editButton}
+          {driverFileButton}
+          <Button
+            variant="contained"
+            disabled={actionBusy}
+            startIcon={actionBusy ? <CircularProgress size={14} color="inherit" /> : <ActivateIcon />}
+            onClick={() => handleReactivate(selectedUser)}
+            sx={{ ...primaryBtnSx, minHeight: 44, width: { xs: "100%", sm: "auto" } }}
+          >
+            Reactivate
+          </Button>
+        </Stack>
       );
     }
 
     return (
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: { xs: 1, sm: 1.25 },
-          width: "100%",
-        }}
-      >
-        <Button
-          disabled={actionBusy}
-          startIcon={<SuspendIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />}
-          onClick={() => handleSuspend(selectedUser)}
+      <Stack spacing={1} sx={{ width: "100%" }}>
+        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap justifyContent="flex-start">
+          {editButton}
+          {driverFileButton}
+        </Stack>
+        <Box
           sx={{
-            textTransform: "none",
-            fontWeight: 800,
-            fontSize: { xs: "0.82rem", sm: "0.9rem" },
-            letterSpacing: "-0.01em",
-            borderRadius: "12px",
-            minHeight: { xs: 42, sm: 46 },
-            px: { xs: 1.25, sm: 2 },
-            whiteSpace: "nowrap",
-            bgcolor: accentGold,
-            color: navy,
-            border: "none",
-            boxShadow: "0 6px 16px rgba(241,90,34,0.28)",
-            "& .MuiButton-startIcon": { mr: { xs: 0.6, sm: 0.85 } },
-            "&:hover": {
-              bgcolor: "#b8972f",
-              boxShadow: "0 8px 18px rgba(241,90,34,0.34)",
-            },
-            "&.Mui-disabled": {
-              bgcolor: "rgba(241,90,34,0.35)",
-              color: "rgba(11,31,58,0.55)",
-            },
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: { xs: 1, sm: 1.25 },
+            width: "100%",
           }}
         >
-          Suspend
-        </Button>
-        <Button
-          disabled={actionBusy}
-          startIcon={<CloseAccountIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />}
-          onClick={() => handleClose(selectedUser)}
-          sx={{
-            textTransform: "none",
-            fontWeight: 800,
-            fontSize: { xs: "0.82rem", sm: "0.9rem" },
-            letterSpacing: "-0.01em",
-            borderRadius: "12px",
-            minHeight: { xs: 42, sm: 46 },
-            px: { xs: 1.25, sm: 2 },
-            whiteSpace: "nowrap",
-            bgcolor: "#9B2C1A",
-            color: "#fff",
-            border: "none",
-            boxShadow: "0 6px 16px rgba(155,44,26,0.28)",
-            "& .MuiButton-startIcon": { mr: { xs: 0.6, sm: 0.85 } },
-            "&:hover": {
-              bgcolor: "#7f2315",
-              boxShadow: "0 8px 18px rgba(155,44,26,0.34)",
-            },
-            "&.Mui-disabled": {
-              bgcolor: "rgba(155,44,26,0.35)",
-              color: "rgba(255,255,255,0.7)",
-            },
-          }}
-        >
-          Close account
-        </Button>
-      </Box>
+          <Button
+            disabled={actionBusy}
+            startIcon={<SuspendIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />}
+            onClick={() => handleSuspend(selectedUser)}
+            sx={{
+              textTransform: "none",
+              fontWeight: 800,
+              fontSize: { xs: "0.82rem", sm: "0.9rem" },
+              letterSpacing: "-0.01em",
+              borderRadius: "12px",
+              minHeight: { xs: 42, sm: 46 },
+              px: { xs: 1.25, sm: 2 },
+              whiteSpace: "nowrap",
+              bgcolor: accentGold,
+              color: navy,
+              border: "none",
+              boxShadow: "0 6px 16px rgba(241,90,34,0.28)",
+              "& .MuiButton-startIcon": { mr: { xs: 0.6, sm: 0.85 } },
+              "&:hover": {
+                bgcolor: "#FF7A45",
+                boxShadow: "0 8px 18px rgba(241,90,34,0.34)",
+              },
+              "&.Mui-disabled": {
+                bgcolor: "rgba(241,90,34,0.35)",
+                color: "rgba(11,31,58,0.55)",
+              },
+            }}
+          >
+            Suspend
+          </Button>
+          <Button
+            disabled={actionBusy}
+            startIcon={<CloseAccountIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />}
+            onClick={() => handleClose(selectedUser)}
+            sx={{
+              textTransform: "none",
+              fontWeight: 800,
+              fontSize: { xs: "0.82rem", sm: "0.9rem" },
+              letterSpacing: "-0.01em",
+              borderRadius: "12px",
+              minHeight: { xs: 42, sm: 46 },
+              px: { xs: 1.25, sm: 2 },
+              whiteSpace: "nowrap",
+              bgcolor: "#9B2C1A",
+              color: "#fff",
+              border: "none",
+              boxShadow: "0 6px 16px rgba(155,44,26,0.28)",
+              "& .MuiButton-startIcon": { mr: { xs: 0.6, sm: 0.85 } },
+              "&:hover": {
+                bgcolor: "#7f2315",
+                boxShadow: "0 8px 18px rgba(155,44,26,0.34)",
+              },
+              "&.Mui-disabled": {
+                bgcolor: "rgba(155,44,26,0.35)",
+                color: "rgba(255,255,255,0.7)",
+              },
+            }}
+          >
+            Close account
+          </Button>
+        </Box>
+      </Stack>
     );
   })();
 
   return (
-    <Box sx={usersListShellSx}>
-      <UsersHero
-        title="Users"
-        keepActionsInline
-        icon={<GroupsIcon sx={{ fontSize: 22, color: "#fff" }} />}
-        actions={
-          isAdminTab ? (
-            <HeroActionButton variant="contained" startIcon={<PersonAddIcon />} onClick={openCreateAdmin}>
-              Create admin
-            </HeroActionButton>
-          ) : null
-        }
-      />
-
-      <RoleTabs activeTab={activeTab} onChange={handleTabChange} tabs={ROLE_TABS} />
+    <Box
+      sx={{
+        ...usersListShellSx,
+        background: `
+          radial-gradient(ellipse 70% 42% at 100% 0%, rgba(241,90,34,0.1) 0%, transparent 55%),
+          linear-gradient(180deg, #F7F9FC 0%, #EEF3F8 100%)
+        `,
+      }}
+    >
+      <Stack
+        direction={{ xs: "column", sm: "row" }}
+        spacing={1}
+        alignItems={{ xs: "stretch", sm: "center" }}
+        sx={{ mb: 1.25, flexShrink: 0 }}
+      >
+        <Box sx={{ flex: 1, minWidth: 0, "& > *": { mb: "0 !important" } }}>
+          <RoleTabs activeTab={activeTab} onChange={handleTabChange} tabs={ROLE_TABS} />
+        </Box>
+        {isAdminTab ? (
+          <Button
+            variant="contained"
+            startIcon={<PersonAddIcon />}
+            onClick={openCreateAdmin}
+            sx={{
+              ...primaryBtnSx,
+              minHeight: 42,
+              px: 2,
+              py: 0.85,
+              flexShrink: 0,
+              width: { xs: "100%", sm: "auto" },
+            }}
+          >
+            Create admin
+          </Button>
+        ) : null}
+      </Stack>
 
       {error && (
         <Alert
@@ -972,14 +1249,24 @@ export default function UsersTable() {
           minHeight: 0,
           display: "flex",
           flexDirection: "column",
-          borderRadius: "16px",
+          borderRadius: "18px",
           overflow: "hidden",
           border: "1px solid rgba(11,31,58,0.1)",
           bgcolor: "var(--kd-surface)",
-          boxShadow: "0 12px 28px -16px rgba(20,26,58,0.1)",
+          boxShadow: "0 18px 36px -24px rgba(7,20,38,0.45)",
+          position: "relative",
+          "&::before": {
+            content: '""',
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 3,
+            background: `linear-gradient(90deg, ${accentGold} 0%, ${primaryGreen} 72%)`,
+            zIndex: 2,
+          },
         }}
       >
-        {/* Mobile cards */}
         <Box
           sx={{
             display: { xs: "block", md: "none" },
@@ -1020,7 +1307,6 @@ export default function UsersTable() {
           )}
         </Box>
 
-        {/* Desktop table */}
         <TableContainer
           sx={{
             display: { xs: "none", md: "block" },
@@ -1034,14 +1320,14 @@ export default function UsersTable() {
               <TableRow
                 sx={{
                   "& .MuiTableCell-head": {
-                    bgcolor: warmCream,
+                    bgcolor: "#F4F7FB",
                     color: textSecondary,
-                    fontWeight: 700,
+                    fontWeight: 800,
                     fontSize: "0.68rem",
                     textTransform: "uppercase",
-                    letterSpacing: "0.08em",
+                    letterSpacing: "0.1em",
                     borderBottom: `1px solid rgba(11,31,58,0.1)`,
-                    py: 1.25,
+                    py: 1.35,
                   },
                 }}
               >
@@ -1082,8 +1368,8 @@ export default function UsersTable() {
                       hover
                       sx={{
                         transition: "background 0.15s ease",
-                        "&:hover": { bgcolor: "rgba(11,31,58,0.04)" },
-                        "& td": { borderColor: "rgba(11,31,58,0.06)", py: 1 },
+                        "&:hover": { bgcolor: "rgba(241,90,34,0.04)" },
+                        "& td": { borderColor: "rgba(11,31,58,0.06)", py: 1.15 },
                       }}
                     >
                       <TableCell sx={{ fontWeight: 700, color: textMuted, fontSize: "0.8rem" }}>
@@ -1091,11 +1377,12 @@ export default function UsersTable() {
                       </TableCell>
                       <TableCell>
                         <Stack direction="row" spacing={1.25} alignItems="center">
-                          <UserAvatar name={row.full_name} role={row.role} src={row} size={36} />
+                          <UserAvatar name={row.full_name} role={row.role} src={row} size={40} />
                           <Box sx={{ minWidth: 0 }}>
                             <Typography
                               sx={{
-                                fontWeight: 700,
+                                fontFamily: fontBody,
+                                fontWeight: 800,
                                 color: textPrimary,
                                 lineHeight: 1.25,
                                 fontSize: "0.9rem",
@@ -1105,6 +1392,7 @@ export default function UsersTable() {
                             </Typography>
                             <Typography
                               sx={{
+                                fontFamily: fontBody,
                                 fontSize: "0.75rem",
                                 color: textSecondary,
                                 overflow: "hidden",
@@ -1113,6 +1401,9 @@ export default function UsersTable() {
                               }}
                             >
                               {row.email}
+                            </Typography>
+                            <Typography sx={{ fontFamily: fontBody, fontSize: "0.72rem", color: textMuted }}>
+                              {row.phone || "No phone"}
                             </Typography>
                           </Box>
                         </Stack>
@@ -1124,17 +1415,13 @@ export default function UsersTable() {
                         <StatusChip status={status} />
                       </TableCell>
                       <TableCell align="right">
-                        <Stack direction="row" spacing={0.25} justifyContent="flex-end">
+                        <Stack direction="row" spacing={0.5} justifyContent="flex-end">
                           {rowActions(row).map((action) => (
                             <Tooltip key={action.title} title={action.title}>
                               <IconButton
                                 size="small"
                                 onClick={action.onClick}
-                                sx={{
-                                  color: action.color,
-                                  bgcolor: "transparent",
-                                  "&:hover": { bgcolor: warmCream },
-                                }}
+                                sx={{ ...actionIconSx, color: action.color }}
                               >
                                 {action.icon}
                               </IconButton>
@@ -1164,6 +1451,7 @@ export default function UsersTable() {
             flexShrink: 0,
             borderTop: `1px solid rgba(11,31,58,0.1)`,
             minHeight: 48,
+            bgcolor: "#F8FAFC",
             "& .MuiTablePagination-toolbar": {
               fontFamily: '"Plus Jakarta Sans", sans-serif',
               fontWeight: 600,
@@ -1183,51 +1471,100 @@ export default function UsersTable() {
         open={openView}
         onClose={closeDialogs}
         title={selectedUser?.full_name || "User details"}
-        subtitle="Account overview"
+        subtitle={
+          selectedUser?.role === "driver"
+            ? "Driver account overview"
+            : selectedUser?.role === "customer"
+              ? "Customer account overview"
+              : "Admin account overview"
+        }
         icon={<PersonIcon />}
+        maxWidth="md"
         footer={viewFooter}
       >
         {selectedUser && (
           <Stack spacing={1.5}>
-            <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 0.5 }}>
-              <UserAvatar
-                name={selectedUser.full_name}
-                role={selectedUser.role}
-                src={profileImageSrc(selectedUser) || selectedUser}
-                size={64}
-              />
-              <Box>
-                <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
-                  <RoleBadge role={selectedUser.role} />
-                  <StatusChip status={accountStatusOf(selectedUser)} />
-                </Stack>
-                {selectedUser.status_reason ? (
-                  <Typography sx={{ fontSize: "0.78rem", color: "#9B2C1A", mt: 0.75 }}>
-                    Reason: {selectedUser.status_reason}
+            <Box
+              sx={{
+                p: 1.6,
+                borderRadius: "16px",
+                bgcolor: "#F4F7FB",
+                border: "1px solid rgba(11,31,58,0.08)",
+              }}
+            >
+              <Stack direction="row" spacing={1.6} alignItems="center">
+                <UserAvatar
+                  name={selectedUser.full_name}
+                  role={selectedUser.role}
+                  src={profileImageSrc(selectedUser) || selectedUser}
+                  size={68}
+                />
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography
+                    sx={{
+                      fontFamily: fontBody,
+                      fontWeight: 800,
+                      fontSize: "1.05rem",
+                      color: textPrimary,
+                      letterSpacing: "-0.02em",
+                    }}
+                  >
+                    {selectedUser.full_name || "—"}
                   </Typography>
-                ) : null}
-                {selectedUser.status_changed_at ? (
-                  <Typography sx={{ fontSize: "0.72rem", color: textMuted, mt: 0.35 }}>
-                    Status changed {new Date(selectedUser.status_changed_at).toLocaleString()}
+                  <Typography sx={{ fontFamily: fontBody, fontSize: "0.8rem", color: textSecondary, mt: 0.15 }}>
+                    {selectedUser.email}
                   </Typography>
-                ) : null}
-              </Box>
-            </Stack>
-
-            <DetailField icon={<PersonIcon fontSize="small" />} label="Full name" value={selectedUser.full_name} />
-            <DetailField icon={<EmailIcon fontSize="small" />} label="Email" value={selectedUser.email} />
-            <DetailField
-              icon={<PhoneIcon fontSize="small" />}
-              label="Phone"
-              value={selectedUser.phone || "—"}
-            />
-            <Box sx={{ p: 1.75, borderRadius: "14px", bgcolor: warmCream, border: "1px solid rgba(11,31,58,0.1)" }}>
-              <Typography sx={{ fontSize: "0.75rem", color: textSecondary }}>
-                Last login:{" "}
-                <Box component="span" sx={{ fontWeight: 700, color: textPrimary }}>
-                  {selectedUser.last_login ? new Date(selectedUser.last_login).toLocaleString() : "Never"}
+                  <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 0.85 }}>
+                    <RoleBadge role={selectedUser.role} />
+                    <StatusChip status={accountStatusOf(selectedUser)} />
+                    {selectedUser.role === "driver" && selectedUser.driver_profile?.verification_status ? (
+                      <Chip
+                        icon={<BadgeIcon sx={{ fontSize: "0.9rem !important" }} />}
+                        label={formatAccountStatus(selectedUser.driver_profile.verification_status)}
+                        size="small"
+                        sx={{
+                          fontWeight: 700,
+                          fontSize: "0.7rem",
+                          height: 24,
+                          bgcolor: "rgba(241,90,34,0.12)",
+                          color: navy,
+                        }}
+                      />
+                    ) : null}
+                  </Stack>
                 </Box>
-              </Typography>
+              </Stack>
+              {selectedUser.status_reason ? (
+                <Typography sx={{ fontSize: "0.78rem", color: "#9B2C1A", mt: 1.1, fontWeight: 600 }}>
+                  Reason: {selectedUser.status_reason}
+                </Typography>
+              ) : null}
+              {selectedUser.status_changed_at ? (
+                <Typography sx={{ fontSize: "0.72rem", color: textMuted, mt: 0.35 }}>
+                  Status changed {formatWhen(selectedUser.status_changed_at)}
+                </Typography>
+              ) : null}
+            </Box>
+
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+                gap: 1.15,
+              }}
+            >
+              <DetailField icon={<PersonIcon fontSize="small" />} label="Full name" value={selectedUser.full_name} />
+              <DetailField icon={<EmailIcon fontSize="small" />} label="Email" value={selectedUser.email} />
+              <DetailField
+                icon={<PhoneIcon fontSize="small" />}
+                label="Phone"
+                value={selectedUser.phone || "—"}
+              />
+              <DetailField
+                icon={<TimeIcon fontSize="small" />}
+                label="Last login"
+                value={formatWhen(selectedUser.last_login)}
+              />
             </Box>
           </Stack>
         )}
@@ -1239,8 +1576,9 @@ export default function UsersTable() {
           if (!creating) closeDialogs();
         }}
         title="Create admin"
-        subtitle="Add another admin account for the LODIT portal"
+        subtitle="Add a portal operator with full admin access"
         icon={<PersonAddIcon />}
+        maxWidth="md"
         footer={
           <>
             <Button onClick={closeDialogs} sx={ghostBtnSx} disabled={creating}>
@@ -1258,80 +1596,83 @@ export default function UsersTable() {
           </>
         }
       >
-        <Stack spacing={2}>
-          <TextField
-            label="Full name"
-            fullWidth
-            required
-            value={createForm.full_name}
-            onChange={(e) => setCreateForm((prev) => ({ ...prev, full_name: e.target.value }))}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <PersonIcon sx={{ color: primaryGreen, fontSize: 20 }} />
-                </InputAdornment>
-              ),
+        <Stack spacing={1.5}>
+          <Box
+            sx={{
+              px: 1.4,
+              py: 1.1,
+              borderRadius: "12px",
+              bgcolor: "rgba(241,90,34,0.08)",
+              border: "1px solid rgba(241,90,34,0.2)",
             }}
-            sx={inputSx}
+          >
+            <Typography sx={{ fontFamily: fontBody, fontSize: "0.78rem", fontWeight: 700, color: navy }}>
+              New admins can manage bookings, users, finance, and inbox from this portal.
+            </Typography>
+          </Box>
+          <UserFormFields
+            form={createForm}
+            onChange={(key, value) => setCreateForm((prev) => ({ ...prev, [key]: value }))}
+            showPassword={showPassword}
+            onTogglePassword={() => setShowPassword((v) => !v)}
+            passwordRequired
+            passwordHint="At least 6 characters"
+            autoCompletePrefix="lodit-create-admin"
           />
-          <TextField
-            label="Email address"
-            type="email"
-            fullWidth
-            required
-            value={createForm.email}
-            onChange={(e) => setCreateForm((prev) => ({ ...prev, email: e.target.value }))}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <EmailIcon sx={{ color: primaryGreen, fontSize: 20 }} />
-                </InputAdornment>
-              ),
-            }}
-            sx={inputSx}
-          />
-          <TextField
-            label="Phone"
-            fullWidth
-            value={createForm.phone}
-            onChange={(e) => setCreateForm((prev) => ({ ...prev, phone: e.target.value }))}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <PhoneIcon sx={{ color: primaryGreen, fontSize: 20 }} />
-                </InputAdornment>
-              ),
-            }}
-            sx={inputSx}
-          />
-          <TextField
-            label="Password"
-            type={showPassword ? "text" : "password"}
-            fullWidth
-            required
-            value={createForm.password}
-            onChange={(e) => setCreateForm((prev) => ({ ...prev, password: e.target.value }))}
-            helperText="At least 6 characters"
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <LockIcon sx={{ color: primaryGreen, fontSize: 20 }} />
-                </InputAdornment>
-              ),
-              endAdornment: (
-                <InputAdornment position="end">
-                  <IconButton
-                    edge="end"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    size="small"
-                  >
-                    {showPassword ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}
-                  </IconButton>
-                </InputAdornment>
-              ),
-            }}
-            sx={inputSx}
+        </Stack>
+      </PremiumDialog>
+
+      <PremiumDialog
+        open={openEdit}
+        onClose={() => {
+          if (!savingEdit) closeDialogs();
+        }}
+        title={selectedUser ? editRoleActionLabel(selectedUser.role) : "Edit user"}
+        subtitle="Update the name, email, and phone on this account"
+        icon={<EditIcon />}
+        maxWidth="md"
+        footer={
+          <>
+            <Button onClick={closeDialogs} sx={ghostBtnSx} disabled={savingEdit}>
+              Cancel
+            </Button>
+            <Button
+              variant="contained"
+              onClick={handleSaveEdit}
+              disabled={savingEdit}
+              startIcon={savingEdit ? <CircularProgress size={16} color="inherit" /> : <EditIcon />}
+              sx={primaryBtnSx}
+            >
+              {savingEdit ? "Saving…" : "Save changes"}
+            </Button>
+          </>
+        }
+      >
+        <Stack spacing={1.5}>
+          {selectedUser ? (
+            <Stack direction="row" spacing={1.25} alignItems="center">
+              <UserAvatar
+                name={selectedUser.full_name}
+                role={selectedUser.role}
+                src={selectedUser}
+                size={44}
+              />
+              <Box sx={{ minWidth: 0 }}>
+                <Typography sx={{ fontFamily: fontBody, fontWeight: 800, color: textPrimary }}>
+                  {selectedUser.full_name}
+                </Typography>
+                <Stack direction="row" spacing={0.7} sx={{ mt: 0.45 }}>
+                  <RoleBadge role={selectedUser.role} />
+                  <StatusChip status={accountStatusOf(selectedUser)} />
+                </Stack>
+              </Box>
+            </Stack>
+          ) : null}
+          <UserFormFields
+            form={editForm}
+            onChange={(key, value) => setEditForm((prev) => ({ ...prev, [key]: value }))}
+            passwordRequired={false}
+            autoCompletePrefix="lodit-edit-user"
           />
         </Stack>
       </PremiumDialog>
